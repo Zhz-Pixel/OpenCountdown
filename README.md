@@ -162,6 +162,12 @@ Os arquivos de prévia na raiz espelham `public/`. Mantenha os dois conjuntos si
 
 O projeto é aberto a melhorias. Encontrou um bug? [Abra uma issue](https://github.com/Zhz-Pixel/OpenCountdown/issues/new/choose), sem dados pessoais. Quer contribuir? Leia [CONTRIBUTING.md](CONTRIBUTING.md). Veja o histórico em [CHANGELOG.md](CHANGELOG.md).
 
+## Apoie o projeto
+
+O OpenCountdown é gratuito e de código aberto. Se quiser apoiar voluntariamente o desenvolvimento, você pode contribuir pelo LivePix. Nenhuma contribuição é necessária para usar o projeto.
+
+[![Apoiar via LivePix](https://img.shields.io/badge/Apoiar-LivePix-00BFA6?style=for-the-badge)](https://livepix.gg/ciadasec)
+
 ## Licença
 
 Código do OpenCountdown sob a [MIT](LICENSE). Bibliotecas e ícones externos mantêm suas próprias licenças; consulte [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
