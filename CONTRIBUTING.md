@@ -5,7 +5,7 @@ Obrigado por ajudar o OpenCountdown! Pequenas correções e sugestões são bem-
 ## Comece aqui
 
 1. Faça um fork e crie uma branch, por exemplo `fix/qr-timing`.
-2. Use Node.js 22+ e rode `npm ci`.
+2. Use Node.js 22.22.2+ (LTS 22), 24.15+ (LTS 24) ou 26+ e rode `npm ci`.
 3. Faça uma alteração focada com teste de regressão, quando aplicável.
 4. Mantenha as cópias de prévia na raiz sincronizadas com `public/`.
 5. Execute `npm test` e `npm run dry-run`.

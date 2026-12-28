@@ -1,6 +1,6 @@
 {
   "name": "open-countdown",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "private": true,
   "scripts": {
     "deploy": "wrangler deploy",
@@ -10,10 +10,10 @@
   },
   "devDependencies": {
     "wrangler": "4.177.0",
-    "jsdom": "26.1.0",
+    "jsdom": "31.3.0",
     "@sinonjs/fake-timers": "13.0.5"
   },
   "engines": {
-    "node": ">=22"
+    "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
   }
 }

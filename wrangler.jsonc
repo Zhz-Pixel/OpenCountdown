@@ -3,11 +3,37 @@
   "name": "open-countdown",
   "main": "worker.js",
   "compatibility_date": "2026-12-28",
-  "assets": { "directory": "./public", "binding": "ASSETS" },
-  "durable_objects": {
-    "bindings": [{ "name": "FOTOS", "class_name": "Fotos" }]
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS"
   },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Fotos"] }],
-  "observability": { "enabled": true }
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "FOTOS",
+        "class_name": "Fotos"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": [
+        "Fotos"
+      ]
+    }
+  ],
+  "observability": {
+    "enabled": true
+  },
+  "previews": {
+    "durable_objects": {
+      "bindings": [
+        {
+          "name": "FOTOS",
+          "class_name": "Fotos"
+        }
+      ]
+    }
+  }
 }
-

@@ -2,9 +2,9 @@
 
 <img src="docs/assets/banner.svg" alt="OpenCountdown — a virada começa na sua TV" width="100%">
 
-[![Versão](https://img.shields.io/badge/version-1.0.2-D4AF37)](CHANGELOG.md)
+[![Versão](https://img.shields.io/badge/version-1.0.3-D4AF37)](CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/license-MIT-2f9e66)](LICENSE)
-[![Node.js 22+](https://img.shields.io/badge/Node.js-22%2B-339933?logo=nodedotjs&logoColor=white)](https://nodejs.org/)
+[![Node.js 22.22+](https://img.shields.io/badge/Node.js-22.22%2B-339933?logo=nodedotjs&logoColor=white)](https://nodejs.org/)
 [![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers-F38020?logo=cloudflare&logoColor=white)](https://workers.cloudflare.com/)
 
 **Uma contagem regressiva de Réveillon que transforma a TV da sala em uma experiência compartilhada.**
@@ -28,9 +28,19 @@ Não é preciso instalar um aplicativo nos celulares. Você hospeda sua própria
 | **Virada automática** | Dez segundos finais em tela cheia, 30 segundos de celebração e volta à apresentação. |
 | **Tempo real** | WebSocket com Durable Objects e consulta HTTP de reserva. |
 
+## Telas reais do OpenCountdown
+
+**Contagem regressiva para 2027**
+
+![Painel do OpenCountdown com relógio e contagem regressiva](docs/assets/contagem.jpg)
+
+**Celebração da virada (modo de ensaio)**
+
+![Tela de celebração de Ano-Novo com fogos dourados](docs/assets/celebracao.jpg)
+
 ## Comece em 3 passos
 
-> **Requisitos:** Node.js 22+, npm e uma conta [Cloudflare](https://dash.cloudflare.com/) para hospedar. A arquitetura foi projetada para o plano gratuito; confira os [limites do Workers](https://developers.cloudflare.com/workers/platform/limits/) e [preços de Durable Objects](https://developers.cloudflare.com/durable-objects/platform/pricing/) antes de disponibilizar para muitas pessoas.
+> **Requisitos:** Node.js 22.22.2+ (LTS 22), 24.15+ (LTS 24) ou 26+, npm e uma conta [Cloudflare](https://dash.cloudflare.com/) para hospedar. A arquitetura foi projetada para o plano gratuito; confira os [limites do Workers](https://developers.cloudflare.com/workers/platform/limits/) e [preços de Durable Objects](https://developers.cloudflare.com/durable-objects/platform/pricing/) antes de disponibilizar para muitas pessoas.
 
 ### 1. Baixe e teste
 
