@@ -3,18 +3,25 @@ const assert = require('node:assert/strict');
 const {readFileSync} = require('node:fs');
 const {JSDOM} = require('jsdom');
 const {withGlobal} = require('@sinonjs/fake-timers');
-function setup(query='') {
+function setup(query='',options={}) {
   const html=readFileSync('public/index.html','utf8');
   const dom=new JSDOM(html,{url:'https://countdown.example/'+query,runScripts:'outside-only',pretendToBeVisual:true});
   const w=dom.window;
   const clock=withGlobal(w).install({now:new Date('2026-12-28T20:00:00Z'),toFake:['Date','setTimeout','clearTimeout','setInterval','clearInterval','requestAnimationFrame','cancelAnimationFrame']});
   w.matchMedia=()=>({matches:false});
-  w.HTMLCanvasElement.prototype.getContext=function(){return {canvas:this,scale(){},clearRect(){},beginPath(){},moveTo(){},arc(){},fill(){}}};
-  w.fetch=async()=>({ok:true,json:async()=>[]});
+  let paints=0;const loaded=[];
+  w.HTMLCanvasElement.prototype.getContext=function(){return {canvas:this,scale(){},clearRect(){paints++},beginPath(){},moveTo(){},arc(){},fill(){}}};
+  w.fetch=async()=>({ok:true,json:async()=>options.photos||[]});
+  if(options.photos) w.Image=function(){
+    const img=w.document.createElement('img');
+    Object.defineProperties(img,{naturalWidth:{value:1600},naturalHeight:{value:900},
+      src:{get(){return this.getAttribute('src')},set(value){this.setAttribute('src',value);loaded.push(this);w.setTimeout(()=>this.onload?.(),5)}}});
+    return img;
+  };
   w.WebSocket=undefined;
   for(const path of ['public/config.js','public/countdown.js','public/vendor/qrcode.js']) w.eval(readFileSync(path,'utf8'));
   w.eval(html.split('<script>')[1].split('</script>')[0]);
-  return {w,clock,close(){clock.uninstall();w.close()}};
+  return {w,clock,loaded,paints:()=>paints,close(){clock.uninstall();w.close()}};
 }
 test('TV repeats QR in empty album and preserves only room key',async()=>{
   const {w,clock,close}=setup('?k=demo&leve=1');
@@ -51,4 +58,48 @@ test('mobile shows upload without TV presentation',()=>{
     assert.equal(w.document.querySelector('#palco').hidden,true);
     assert.equal(w.document.querySelector('#envio h1').textContent,'OpenCountdown');
   } finally { close(); }
+});
+
+test('static QR and clock do not repeatedly redraw the background',async()=>{
+ const {w,clock,paints,close}=setup('?leve=1');
+ try{
+  assert(w.document.body.classList.contains('leve'));
+  assert(w.document.querySelector('canvas').width<=640);
+  const inicial=paints();
+  await clock.tickAsync(10000);
+  assert.equal(paints(),inicial);
+  await clock.tickAsync(6000);
+  const noRelogio=paints();
+  await clock.tickAsync(10000);
+  assert.equal(paints(),noRelogio);
+ }finally{close()}
+});
+test('gallery uses the already loaded image and resumes with bounded slides',async()=>{
+ const {w,clock,loaded,close}=setup('?leve=1',{photos:[1,2,3,4,5]});
+ try{
+  await clock.tickAsync(32000);
+  const img=w.document.querySelector('.moldura-foto img');
+  assert(img);
+  assert(loaded.includes(img));
+  for(let i=0;i<4;i++){
+   await clock.tickAsync(7100);
+   assert(w.document.querySelectorAll('.slide').length<=2);
+  }
+  assert(w.document.querySelectorAll('.memoria-tile').length<=3);
+ }finally{close()}
+});
+test('hidden tab stops paint and clock and restores a presentation on return',async()=>{
+ const {w,clock,paints,close}=setup('?leve=1');
+ try {
+  let hidden=false;
+  Object.defineProperty(w.document,'hidden',{configurable:true,get:()=>hidden});
+  hidden=true;w.document.dispatchEvent(new w.Event('visibilitychange'));
+  const before=paints(), seconds=w.document.querySelectorAll('#relogio strong')[3].textContent;
+  await clock.tickAsync(15000);
+  assert.equal(paints(),before);
+  assert.equal(w.document.querySelectorAll('#relogio strong')[3].textContent,seconds);
+  hidden=false;w.document.dispatchEvent(new w.Event('visibilitychange'));
+  assert(!w.document.body.classList.contains('pausada'));
+  assert.notEqual(w.document.querySelectorAll('#relogio strong')[3].textContent,seconds);
+ }finally{close()}
 });

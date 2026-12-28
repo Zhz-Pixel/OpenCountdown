@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="360" viewBox="0 0 1280 360" role="img" aria-labelledby="title desc">
+<title id="title">OpenCountdown</title><desc id="desc">Black and gold New Year's Eve visual identity; a stylized television with a countdown.</desc>
+<defs>
+ <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#11100e"/><stop offset="1" stop-color="#050609"/></linearGradient>
+ <linearGradient id="gold" x2="1" y2="1"><stop stop-color="#fff2c1"/><stop offset=".5" stop-color="#e6c672"/><stop offset="1" stop-color="#997243"/></linearGradient>
+ <radialGradient id="glow"><stop stop-color="#c9a34c" stop-opacity=".16"/><stop offset="1" stop-color="#c9a34c" stop-opacity="0"/></radialGradient>
+</defs>
+<rect width="1280" height="360" rx="20" fill="url(#bg)"/><ellipse cx="965" cy="180" rx="325" ry="210" fill="url(#glow)"/>
+<g fill="none" stroke="#c6a769" stroke-opacity=".58"><rect x="18" y="18" width="1244" height="324" rx="13"/><path d="M30 87V30h57M38 70V38h32M1193 30h57v57M1210 38h32v32M30 273v57h57M38 290v32h32M1193 330h57v-57M1210 322h32v-32"/></g>
+<g font-family="Arial, sans-serif"><text x="72" y="100" font-size="15" font-weight="600" letter-spacing="5" fill="#e8cb86">OPEN SOURCE  /  SELF-HOSTED</text><text x="68" y="171" font-size="60" font-weight="700" fill="url(#gold)">OpenCountdown</text><text x="72" y="211" font-size="22" fill="#dedbd6">A virada começa na sua TV.</text><text x="72" y="244" font-size="17" fill="#aaa6a0">Relógio · Fogos · Fotos ao vivo</text><path stroke="#ac8c51" d="M72 265h425"/><text x="72" y="295" font-size="13" letter-spacing="2" fill="#d7bd88">MIT LICENSE  •  CLOUDFLARE WORKERS</text></g>
+<g transform="translate(680,58)"><rect width="520" height="237" rx="14" fill="#18191c" stroke="#655b48" stroke-width="2"/><rect x="12" y="12" width="496" height="213" rx="8" fill="#050608" stroke="#6d5e40"/>
+<g fill="none" stroke="#d7b76a" stroke-width="1.3" opacity=".65"><path d="M25 51V25h32M463 25h32v26M25 186v26h32M463 212h32v-26"/>
+<path d="M75 49v-17m0 17 13-11m-13 11-15-7m15 7-9 14m9-14 15 10M441 50v-18m0 18 13-11m-13 11-15-7m15 7-9 14m9-14 15 10"/></g>
+<g text-anchor="middle" font-family="Arial,sans-serif"><text x="260" y="65" font-size="11" letter-spacing="5" fill="#e6cc92">RÉVEILLON</text><text x="260" y="133" font-size="64" font-weight="700" fill="url(#gold)">00:00:10</text><text x="260" y="163" font-size="13" letter-spacing="4" fill="#c5c6ca">A NOVA HISTÓRIA COMEÇA</text><text x="260" y="198" font-size="12" fill="#a09787">ILUSTRAÇÃO DO CONCEITO</text></g><path d="M220 238h80l11 13H209z" fill="#524c42"/><rect x="167" y="252" width="186" height="4" rx="2" fill="#81735c"/></g>
+</svg>

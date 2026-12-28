@@ -20,3 +20,11 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
+
+## Other components
+
+- Inline Lucide/Feather-derived SVG icons: [upstream license](https://lucide.dev/license) (ISC and MIT); see [licenses/lucide.txt](licenses/lucide.txt).
+- HEIC/HEIF browser conversion uses the external `heic-to` 1.6.7 library, loaded on demand from version-pinned CDN URLs. The library is not bundled in this repository. See the [upstream source](https://github.com/hoppergee/heic-to/tree/v1.6.7) and [LGPL-3.0-or-later notice](licenses/heic-to-1.6.7.txt).
+- Optional external typefaces: [Cormorant Garamond](https://fonts.google.com/specimen/Cormorant+Garamond) and [Great Vibes](https://fonts.google.com/specimen/Great+Vibes), served by Google Fonts; the fonts are not redistributed in this repository.
+
+OpenCountdown's MIT license does not replace the licenses of its third-party components.

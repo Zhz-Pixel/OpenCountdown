@@ -1,103 +1,175 @@
-# 🎆 OpenCountdown
+<div align="center">
 
-**Transforme uma Smart TV em um painel interativo de Réveillon.**
+<img src="docs/assets/banner.svg" alt="OpenCountdown — a virada começa na sua TV" width="100%">
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-gold.svg)](LICENSE)
-![Version](https://img.shields.io/badge/version-1.0.1-blue.svg)
+[![Versão](https://img.shields.io/badge/version-1.0.2-D4AF37)](CHANGELOG.md)
+[![License: MIT](https://img.shields.io/badge/license-MIT-2f9e66)](LICENSE)
+[![Node.js 22+](https://img.shields.io/badge/Node.js-22%2B-339933?logo=nodedotjs&logoColor=white)](https://nodejs.org/)
+[![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers-F38020?logo=cloudflare&logoColor=white)](https://workers.cloudflare.com/)
 
-Uma experiência em tela cheia para reunir amigos e família: relógio, contagem regressiva, fogos e um álbum colaborativo atualizado ao vivo. Sem instalar aplicativo no celular.
+**Uma contagem regressiva de Réveillon que transforma a TV da sala em uma experiência compartilhada.**
 
-## O que dá para fazer
+[Começar](#comece-em-3-passos) · [Personalizar](#deixe-com-a-sua-cara) · [Como funciona](#por-trás-da-tela) · [Contribuir](CONTRIBUTING.md) · [English](README.en.md)
 
-- **TV:** relógio e contagem até a virada no fuso configurado.
-- **QR Code recorrente:** aparece na abertura e reaparece durante a apresentação, inclusive com álbum vazio. É gerado no próprio navegador, sem enviar o endereço a um serviço de QR de terceiros.
-- **Fotos colaborativas:** cada convidado escaneia o QR e envia fotos pelo celular; JPG, PNG e HEIC/HEIF são convertidos para JPEG quando o navegador/conversor suporta o arquivo.
-- **Galeria:** fotos sem cortes, novas imagens com prioridade e sincronização via WebSocket, com consulta periódica de reserva.
-- **À meia-noite:** últimos dez segundos em tela cheia, celebração de 30 segundos e retorno à apresentação. A preferência de movimento reduzido é respeitada nas animações CSS.
-- **Código aberto:** licença MIT, configurável e independente de servidores pagos.
+</div>
 
-## Comece agora
+## Uma virada para lembrar
 
-Requisitos: Node.js 22+, npm e uma [conta Cloudflare](https://dash.cloudflare.com/). O projeto foi projetado para Workers Free; os limites e preços podem mudar. Não habilite serviços pagos para rodar o exemplo.
+Abra o OpenCountdown na Smart TV. Enquanto o relógio se aproxima da meia-noite, os convidados enviam fotos pelo celular através de um QR Code que reaparece durante a apresentação. As novas fotos entram no álbum automaticamente. Na virada, a tela exibe uma contagem regressiva especial e fogos.
+
+Não é preciso instalar um aplicativo nos celulares. Você hospeda sua própria instância e escolhe o ano, o fuso horário e a identidade visual.
+
+| Experiência | O que está incluído |
+|---|---|
+| **Painel para TV** | Relógio, galeria sem cortes, transições e modo de menor carga gráfica. |
+| **QR Code recorrente** | Gerado localmente; reaparece durante o ciclo, mesmo sem fotos. |
+| **Álbum colaborativo** | Envio pelo navegador, fila, progresso, novas tentativas e prioridade para fotos recentes. |
+| **Formatos de imagem** | JPG, PNG e HEIC/HEIF, quando o navegador ou conversor suporta a imagem; conversão para JPEG. |
+| **Virada automática** | Dez segundos finais em tela cheia, 30 segundos de celebração e volta à apresentação. |
+| **Tempo real** | WebSocket com Durable Objects e consulta HTTP de reserva. |
+
+## Comece em 3 passos
+
+> **Requisitos:** Node.js 22+, npm e uma conta [Cloudflare](https://dash.cloudflare.com/) para hospedar. A arquitetura foi projetada para o plano gratuito; confira os [limites do Workers](https://developers.cloudflare.com/workers/platform/limits/) e [preços de Durable Objects](https://developers.cloudflare.com/durable-objects/platform/pricing/) antes de disponibilizar para muitas pessoas.
+
+### 1. Baixe e teste
 
 ```bash
 git clone https://github.com/Zhz-Pixel/OpenCountdown.git
 cd OpenCountdown
-npm install
+npm ci
 npm test
 npm run dev
 ```
 
-Abra a URL da execução local no navegador. Para testar em outro dispositivo, publique em HTTPS ou use o endereço acessível pela rede. O QR deve apontar para um endereço que o celular consiga acessar, não para localhost.
+Abra o endereço exibido no terminal. Para ensaiar a virada, adicione `?ensaio=1` (inicia a simulação após 15 segundos).
 
-### Publicar em um Worker próprio
+### 2. Publique sua instância
 
 ```bash
 npx wrangler login
 npm run deploy
 ```
 
-O `wrangler.jsonc` configura o Worker `open-countdown`, assets estáticos e um Durable Object SQLite `Fotos`. Escolha um nome exclusivo caso já exista um Worker com esse nome. Não reutilize o binding de outro projeto nem inclua credenciais no Git.
+O `wrangler.jsonc` configura um Worker chamado `open-countdown`, Static Assets e um Durable Object SQLite independente. Se o nome já existir na conta, escolha outro antes de publicar. **Não reutilize armazenamento de um projeto que contém fotos pessoais.**
 
-### Como usar
+### 3. Abra na TV e compartilhe com seus convidados
 
-| Endereço | Função |
-|---|---|
-| `/` | Painel em tela cheia na TV |
-| `/?enviar=1` | Envio pelo celular |
-| `/?k=minha-sala` | Álbum separado por código de sala |
-| `/?leve=1` | Modo de menor carga gráfica |
-| `/?ensaio=1` | Simula a virada após 15 segundos, sem marcar a celebração real como concluída |
+1. Abra a URL HTTPS do Worker na TV, de preferência acrescida de `?k=nome-da-sua-sala`.
+2. Ative o modo tela cheia, quando disponível.
+3. Os convidados escaneiam o QR Code para enviar fotos. O QR inclui o código da sala.
+4. Deixe o painel rodando até a virada.
 
-Em uma TV, abra o endereço HTTPS, pressione o botão de tela cheia e deixe o painel rodando. O QR mantém o código da sala, mas não leva os parâmetros de ensaio ou desempenho.
+**Atenção:** `localhost` só funciona no próprio dispositivo. Para convidados, use um endereço HTTPS acessível. Evite divulgar a URL de uma sala com fotos privadas.
 
-## Personalize a sua virada
+## Deixe com a sua cara
 
-Em `public/config.js`, ajuste os valores:
+Edite `public/config.js`. Não é necessário alterar o JavaScript do relógio:
 
 ```js
-targetYear: 2027,
-timeZone: 'America/Sao_Paulo',
-locale: 'pt-BR',
-qr: { intervalSeconds: 60, durationSeconds: 15 },
+window.OPENCOUNTDOWN_CONFIG = {
+  targetYear: 2027,
+  timeZone: 'America/Sao_Paulo',
+  locale: 'pt-BR',
+  qr: { intervalSeconds: 60, durationSeconds: 15 },
+  visual: {
+    background: '#050505',
+    gold: '#f3d588',
+    silver: '#d9dde5',
+    accent: '#ffffff'
+  },
+  labels: {
+    title: 'OpenCountdown',
+    subtitle: 'Uma nova história começa à meia-noite',
+    celebration: 'Feliz Ano-Novo!'
+  }
+};
 ```
 
-- `targetYear`: ano que começa à meia-noite de 1º de janeiro.
-- `timeZone`: identificador IANA, como `America/Bahia`, `Europe/Lisbon` ou `UTC`.
-- `qr`: intervalo e tempo de tela em segundos. A troca respeita o fim do slide atual; a virada tem prioridade.
-- `visual` e `labels`: cores principais, nome, subtítulo e mensagem da celebração.
+O ano indica o início de 1º de janeiro no fuso escolhido. Use um identificador IANA como `America/Bahia`, `Europe/Lisbon` ou `UTC`. O QR tem intervalo padrão de 60 segundos e permanece 15 segundos na tela; a troca aguarda o fim do slide atual e a virada tem prioridade.
 
-Os arquivos na raiz espelham os assets em `public/` para prévias estáticas; mantenha-os sincronizados ao editar. A versão hospedada serve os arquivos de `public/`.
+### Atalhos de navegação
 
-## Arquitetura e limites
+| Parâmetro | Resultado |
+|---|---|
+| `/` | Painel de apresentação |
+| `/?enviar=1` | Upload de fotos pelo celular |
+| `/?k=evento-2027` | Álbum separado pelo código informado |
+| `/?leve=1` | Modo para aparelhos com menor desempenho |
+| `/?ensaio=1` | Simulação da virada, sem consumir a celebração real |
 
-```text
-Celular ── JPEG ──► Worker ──► Durable Object (uma sala)
-TV      ◄── WebSocket + fallback HTTP ─┘
+Combine parâmetros com `&`, por exemplo `/?k=evento-2027&leve=1`. O QR carrega somente o código da sala e o parâmetro de envio.
+
+## Por trás da tela
+
+```mermaid
+flowchart LR
+    TV["TV · relógio e galeria"] <-->|WebSocket / HTTP| W["Cloudflare Worker"]
+    Phone["Celular · QR e envio"] -->|JPEG| W
+    W <-->|álbum por sala| DO["Durable Object · SQLite"]
+    W --> A["Static Assets"]
 ```
 
-- `GET /api/fotos`: IDs do álbum.
-- `POST /api/fotos`: armazena JPEG, até 1,35 MB, com deduplicação SHA-256.
-- `GET /api/foto/:id`: busca uma foto.
-- `/api/ao-vivo`: WebSocket para receber a lista atualizada.
-- Até 200 fotos por sala. O limite é da aplicação; as cotas da conta Cloudflare também se aplicam.
-- A chave `k` separa álbuns, **não é autenticação**. Qualquer pessoa que tenha o link pode ver e enviar fotos. Use apenas com convidados de confiança; não publique fotos privadas nem exponha o link do evento publicamente. Não há moderação, exclusão ou login prontos nesta versão.
-- HEIC pode depender de acesso à biblioteca de conversão externa; fontes também têm fallback local. O QR não depende de rede externa.
-- Nenhum áudio de terceiros é incluído.
+- Front-end em HTML, CSS e JavaScript, sem framework.
+- Worker serve os arquivos estáticos de `public/` e encaminha a API.
+- Durable Object mantém fotos e IDs do álbum, com deduplicação SHA-256.
+- Relógio usa data, ano e fuso configurados; não depende de um cron no servidor.
+- QR gerado localmente por uma biblioteca vendorizada. A biblioteca de conversão HEIC/HEIF é carregada de CDN quando necessária; fontes externas têm fallback.
+
+| Limite da aplicação | Valor |
+|---|---|
+| Fotos por sala | 200 |
+| Tamanho de envio por foto | 1,35 MB (JPEG após compressão) |
+| Código de sala | até 128 caracteres: letras, números, `_` e `-` |
+| Plano | cotas da conta Cloudflare também se aplicam |
+
+### Contrato da API
+
+| Método e rota | Função |
+|---|---|
+| `GET /api/fotos` | Lista IDs do álbum. |
+| `POST /api/fotos` | Envia JPEG no corpo da requisição. |
+| `GET /api/foto/:id` | Recupera imagem armazenada. |
+| `GET /api/ao-vivo` | Upgrade WebSocket para receber atualizações. |
+
+As rotas aceitam o parâmetro `k`. Sem código, a sala padrão é compartilhada. Consulte [instalação e solução de problemas](docs/INSTALL.md) para detalhes.
+
+## Privacidade e segurança
+
+**O código de sala não é autenticação.** Nesta versão, quem tiver o endereço da sala pode acessar e enviar imagens. Não há login, expiração, moderação nem exclusão de fotos pela interface. Use somente com convidados de confiança; crie uma instância separada para cada evento quando necessário. Não compartilhe a URL de álbum privado em redes sociais.
+
+Reportes de segurança: [SECURITY.md](SECURITY.md). Não publique fotos, tokens, arquivos de ambiente ou URLs privadas em issues.
 
 ## Desenvolvimento
 
 ```bash
+npm ci
 npm test
 npm run dry-run
 ```
 
-Consulte [docs/INSTALL.md](docs/INSTALL.md) e [CHANGELOG.md](CHANGELOG.md). Abra issues com passos para reproduzir, dispositivo/navegador e comportamento esperado. PRs são bem-vindos: mantenha os dados dos usuários separados do código.
+| Pasta / arquivo | Responsabilidade |
+|---|---|
+| `public/` | Interface de TV e celular, configurações e QR local |
+| `worker.js` | API e armazenamento em tempo real |
+| `tests/` | Relógio/fuso, QR, apresentação simulada e upload |
+| `wrangler.jsonc` | Configuração de publicação |
+| `docs/` | Guias e material visual |
 
-## English
+Os arquivos de prévia na raiz espelham `public/`. Mantenha os dois conjuntos sincronizados se alterar interface ou configuração.
 
-OpenCountdown is an MIT-licensed New Year's Eve display for Smart TVs. It combines a timezone-aware countdown, recurring local QR code, shared photo gallery, real-time updates and a midnight fireworks celebration. Clone the repo, install dependencies, run `npm test` and `npm run dev`, then deploy with `npm run deploy`. Edit `public/config.js` to customize the year, timezone, QR timing and labels. Room codes are not authentication; only share event links with trusted guests.
+## Comunidade
+
+O projeto é aberto a melhorias. Encontrou um bug? [Abra uma issue](https://github.com/Zhz-Pixel/OpenCountdown/issues/new/choose), sem dados pessoais. Quer contribuir? Leia [CONTRIBUTING.md](CONTRIBUTING.md). Veja o histórico em [CHANGELOG.md](CHANGELOG.md).
 
 ## Licença
 
-[MIT](LICENSE). O gerador de QR Code incluído é [qrcode-generator 1.4.4](https://github.com/kazuhikoarase/qrcode-generator) (Kazuhiko Arase, MIT); consulte [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Código do OpenCountdown sob a [MIT](LICENSE). Bibliotecas e ícones externos mantêm suas próprias licenças; consulte [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+<div align="center">
+
+**Feito para transformar a contagem em boas memórias.**
+
+Se o projeto for útil, uma estrela no GitHub ajuda outras pessoas a descobri-lo.
+
+</div>

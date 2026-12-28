@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.2 — 2026-12-28
+- Renderização adaptativa e limitada a 20 quadros/s no fundo animado, 10 no modo leve; telas estáticas não redesenham continuamente.
+- Pausa de animação, relógio e apresentação em aba oculta; retomada alinhada ao horário real.
+- Reutilização da imagem carregada, cancelamento de carregamentos obsoletos e limite de slides simultâneos.
+- Galeria e fogos com menos elementos no modo leve, preservando apresentação e QR.
+- README bilíngue, identidade visual, guias e modelos para a comunidade.
+
 ## 1.0.1 — 2026-12-28
 - QR Code local recorrente no painel, com intervalo e duração configuráveis; URL preserva apenas a sala.
 - Celebração de virada reativada, com ano e fuso configuráveis e modo de ensaio.
@@ -7,6 +14,7 @@
 - WebSocket com hibernação e broadcast pelo Durable Object.
 - Upload com limite de bytes, checagem do tipo, deduplicação e gravação transacional.
 - Documentação de instalação, limites, privacidade e contribuição; testes automatizados.
+- Preparação do repositório público: README em português e inglês, ilustração de marca, guias de contribuição e segurança, modelos de issues e PR, avisos de terceiros e CI.
 
 ## 1.0.0
 - Versão inicial do OpenCountdown.

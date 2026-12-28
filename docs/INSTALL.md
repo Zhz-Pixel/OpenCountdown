@@ -1,15 +1,50 @@
-# Instalação / Installation
+# Guia de instalação
 
-1. Instale Node.js 22+ e execute `npm install`.
-2. Execute `npm test`, depois `npm run dev` para uma prévia local.
-3. Edite `public/config.js`; sincronize `config.js` se usar a prévia na raiz.
-4. Use `npx wrangler login`, confira o nome do Worker e execute `npm run deploy`.
-5. Abra o endereço HTTPS na TV; escaneie o QR pelo celular.
+## Requisitos
+- Node.js 22 ou superior e npm.
+- Conta Cloudflare para publicação. Não é necessário VPS.
+- Navegador atualizado na TV e no celular. TVs mais antigas podem precisar do modo leve.
 
-A publicação usa Static Assets e um Durable Object SQLite (binding `FOTOS`, classe `Fotos`). Não compartilhe o Worker de outro projeto. O limite do álbum é de 200 fotos; a cota Cloudflare continua válida. Não há login ou moderação; use salas com convidados de confiança.
+## Executar localmente
 
-Teste a virada em `/?ensaio=1` (15 segundos até o instante simulado) e o desempenho com `/?leve=1`. O QR reaparece a cada 60 segundos aproximadamente, por 15 segundos, ajustável em configuração.
+```bash
+npm ci
+npm test
+npm run dev
+```
+
+Abra o endereço exibido pelo Wrangler. Use imagens fictícias durante testes. O armazenamento local não é o álbum de produção. Aponte o QR para HTTPS acessível aos convidados se forem usar celulares separados.
+
+## Configuração e deploy
+
+1. Edite `public/config.js` com ano, fuso, textos e cores do evento; sincronize `config.js` na raiz.
+2. Confira `wrangler.jsonc`: escolha um nome exclusivo para o Worker. A classe SQLite `Fotos` será vinculada como `FOTOS`; não aponte para armazenamento de outro evento.
+3. Rode `npx wrangler login` e `npm run dry-run`.
+4. Rode `npm run deploy` e abra a URL HTTPS informada pelo Wrangler.
+5. Abra o painel na TV com `?k=seu-evento`. Escaneie o QR em um celular e envie uma foto de teste.
+
+## Checklist antes da festa
+
+- [ ] Hora e fuso corretos na TV; teste `?ensaio=1` (15 segundos até a virada simulada).
+- [ ] QR abre a mesma sala no celular e volta a aparecer durante os slides.
+- [ ] Uma foto fictícia enviada por celular aparece na TV.
+- [ ] Teste JPEG, PNG e HEIC/HEIF se os convidados utilizarem iPhone.
+- [ ] Confira cotas da conta Cloudflare e use somente links compartilhados com convidados de confiança.
+- [ ] Reabra o painel sem `ensaio=1` antes da celebração real.
+
+## Solução de problemas
+
+| Sintoma | Confira |
+|---|---|
+| QR aponta para endereço inacessível | Abra na TV a URL HTTPS pública do Worker, não localhost. |
+| Fotos não aparecem | Confirme o mesmo parâmetro `k` nos dois dispositivos e a conexão. Recarregue a TV. |
+| HEIC não abre | O navegador/conversor pode não suportar o arquivo ou estar sem acesso ao CDN. Tente exportar JPEG. |
+| Imagem muito grande ou álbum cheio | Limite de 1,35 MB por JPEG e 200 fotos por sala. |
+| Animações pesadas | Abra com `?leve=1` ou ative movimento reduzido no dispositivo. |
+| Virada fora do horário | Confira o ano, o fuso IANA em `public/config.js` e o relógio do dispositivo. |
+
+**Privacidade:** Links de sala não exigem login, e não há moderação ou exclusão pela interface. Não divulgue publicamente links de álbuns pessoais. Cotas da conta Cloudflare também se aplicam; veja os [limites oficiais](https://developers.cloudflare.com/workers/platform/limits/).
 
 ## English
 
-Install Node.js 22+, run `npm install`, `npm test`, and `npm run dev`. Customize the settings, sign in via `npx wrangler login`, choose an independent Worker name and run `npm run deploy`. Open the HTTPS URL on the TV and scan the QR code with a phone. Never publish a room link with private family photos.
+Install Node.js 22+, run `npm ci`, `npm test` and `npm run dev`. Customize `public/config.js`, choose a unique Worker name, sign in with `npx wrangler login`, run `npm run dry-run` and deploy with `npm run deploy`. Open its HTTPS URL on the TV with a room code, scan the recurring QR with a phone, send a test image and rehearse using `?ensaio=1`. Use `?leve=1` on low-performance TVs. Room links are not authenticated; use only with trusted guests.

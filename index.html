@@ -178,6 +178,15 @@ body.tv{background:radial-gradient(ellipse at 50% 38%,#252525 0%,#111 44%,var(--
 .tv .moldura-foto::before,.tv .memoria-tile::before,.tv .moldura-foto::after,.tv .memoria-tile::after{background-image:radial-gradient(circle,#fff8dd 0 .12em,#ffcf75 .14em .21em,#f9b44755 .23em .33em,transparent .36em),radial-gradient(circle,#fff 0 .12em,#cdd5e2 .14em .21em,#d9dde555 .23em .33em,transparent .36em),radial-gradient(circle,#fff8dd 0 .12em,#ffcf75 .14em .21em,#f9b44755 .23em .33em,transparent .36em),radial-gradient(circle,#fff 0 .12em,#cdd5e2 .14em .21em,#d9dde555 .23em .33em,transparent .36em)}
 #qr{margin-top:1em;padding:.6em}#qr svg{width:26em;height:26em}
 
+/* TV de baixo consumo: reduza camadas sem perder o contraste ou as molduras. */
+.tv.leve .slide,.tv.leve #relogio,.tv.leve #relogio.visivel{transition:opacity .35s ease}
+.tv.leve .moldura-foto,.tv.leve .memoria-tile,.tv.leve #relogio{box-shadow:0 .2em .6em #0009}
+.tv.leve .moldura-foto::before,.tv.leve .memoria-tile::before{animation:none;opacity:.72}
+.tv.leve .moldura-foto::after,.tv.leve .memoria-tile::after{display:none}
+.tv.leve .canto-foto{filter:none}
+.tv.leve .memoria-tile,.tv.leve .finale-particula{animation:none;opacity:.65}
+.tv.leve #celebracao .finale-centro,.tv.leve #celebracao .mensagem-virada{animation:none;text-shadow:0 .055em .08em #000}
+.tv.pausada #palco *,.tv.pausada #palco *::before,.tv.pausada #palco *::after{animation-play-state:paused!important}
 </style></head><body>
 
 <main id="envio" hidden>
@@ -392,15 +401,31 @@ function celular() {
 
 function tv() {
   document.body.className = 'tv';
-  const palco = $('#palco'), ctx = $('canvas').getContext('2d'), W = 1920, H = 1080, E = 2/3;
-  ctx.canvas.width = W*E; ctx.canvas.height = H*E; ctx.scale(E,E);
+  const palco = $('#palco'), canvas = $('canvas'), ctx = canvas.getContext('2d'), W = 1920, H = 1080;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  let leve = P.has('leve') || reduced.matches, fundoTimer, fundoAtivo = false, atrasos = 0;
+  function qualidade() {
+    document.body.classList.toggle('leve', leve);
+    if (!ctx) return;
+    const largura = Math.min(leve ? 640 : 960, Math.max(320,Math.round(innerWidth)));
+    canvas.width = largura; canvas.height = Math.round(largura*9/16);
+    ctx.scale(canvas.width/W,canvas.height/H);
+  }
+  qualidade();
   palco.hidden = false;
   const ajustar = () => {
     const w = Math.min(innerWidth, innerHeight * 16 / 9);
     palco.style.width = w + 'px'; palco.style.height = w * 9 / 16 + 'px'; palco.style.fontSize = w / 130 + 'px';
   };
-  ajustar(); onresize = ajustar;
-  const travar = () => navigator.wakeLock && navigator.wakeLock.request('screen').catch(() => {});
+  ajustar();
+  let resizeTimer;
+  onresize = () => {clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{ajustar();qualidade();atualizarFundo(fundoAtivo);},200);};
+  let wakeLock=null, solicitando=false;
+  const travar = async () => {
+    if (!navigator.wakeLock || document.hidden || solicitando || (wakeLock&&!wakeLock.released)) return;
+    solicitando=true;
+    try { wakeLock=await navigator.wakeLock.request('screen'); } catch {} finally { solicitando=false; }
+  };
   travar(); document.addEventListener('visibilitychange', travar);
   let ultimoToque = 0;
   palco.insertAdjacentHTML('beforeend', `<div id="relogio"><b></b><div class="contador" hidden><small class="cont-titulo">ATÉ O ANO NOVO · 01/01/${ANO}</small><div class="cont"><i><strong>00</strong><small>dias</small></i><i><strong>00</strong><small>horas</small></i><i><strong>00</strong><small>min</small></i><i><strong>00</strong><small>seg</small></i></div></div></div><button id="cheia" aria-label="Tela cheia">${ICONES.maximize}</button>`);
@@ -411,10 +436,7 @@ function tv() {
   // ---------- cenários (desenhados uma vez; luzes e neve animadas por cima) ----------
   const rnd = (a, b) => a + Math.random() * (b - a);
   // Partículas douradas leves, sem cenário natalino.
-  const particulas = Array.from({length:45}, () => ({x:rnd(0,W), y:rnd(0,H), r:rnd(.7,2.8), f:rnd(0,7)}));
-
-  let leve = P.has('leve') || matchMedia('(prefers-reduced-motion: reduce)').matches, media = 33;
-  if (leve) particulas.length = 20;
+  const particulas = Array.from({length:30}, () => ({x:rnd(0,W), y:rnd(0,H), r:rnd(.7,2.5), f:rnd(0,7)}));
 
   // ---------- relógio (Bahia, UTC-3) e meia-noite ----------
   const MEIA_NOITE = ENSAIO ? Date.now()+15000 : OpenCountdown.midnight(ANO,FUSO);
@@ -435,25 +457,38 @@ function tv() {
     }
   }
 
-  let ultimo = 0;
-  (function quadro(ms) {
-    requestAnimationFrame(quadro);
-    if (ms - ultimo < 32) return;
-    media = media*.95 + Math.min(200, ms - ultimo)*.05;
-    ultimo = ms;
-    if (!leve && ms > 8000 && media > 55) { leve = true; particulas.length = 25; }
-    const t = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : ms/1000;
+  function pintarFundo(t) {
+    if (!ctx) return;
     ctx.globalAlpha = 1;
     ctx.clearRect(0,0,W,H);
     ctx.globalAlpha = .48; ctx.fillStyle = CFG.visual.gold || '#f3d588'; ctx.beginPath();
-    for (const n of particulas) {
-      const x = n.x+Math.sin(t*.7+n.f)*25, y = (n.y+t*(5+n.r*3))%H;
-      ctx.moveTo(x+n.r,y); ctx.arc(x,y,n.r,0,7);
+    for (let i=0;i<(leve?12:particulas.length);i++) {
+      const n=particulas[i],x=n.x+Math.sin(t*.7+n.f)*25,y=(n.y+t*(5+n.r*3))%H;
+      ctx.moveTo(x+n.r,y);ctx.arc(x,y,n.r,0,Math.PI*2);
     }
-    ctx.fill();
-    ctx.globalAlpha = 1;
-  })(0);
-
+    ctx.fill();ctx.globalAlpha=1;
+  }
+  // Não agende 60 callbacks/s para desenhar só 30 quadros. Em telas estáticas,
+  // guarde um único quadro; ao sair da aba, suspenda inteiramente o trabalho.
+  function atualizarFundo(animar) {
+    fundoAtivo=animar;clearTimeout(fundoTimer);
+    if(document.hidden || !ctx) return;
+    pintarFundo(0);
+    if(!animar || reduced.matches) return;
+    let previsto=Date.now()+(leve?100:50);
+    const quadro = () => {
+      if(document.hidden || !fundoAtivo) return;
+      const inicio=Date.now(), atraso=Math.max(0,inicio-previsto);
+      pintarFundo(inicio/1000);
+      const intervalo=leve?100:50, custo=Date.now()-inicio;
+      if(!leve && (custo>30 || atraso>75)) atrasos++;else atrasos=Math.max(0,atrasos-1);
+      if(!leve && atrasos>=6){leve=true;qualidade();atrasos=0;}
+      const espera=Math.max(10,(leve?100:intervalo)-custo);
+      previsto=Date.now()+espera;
+      fundoTimer=setTimeout(quadro,espera);
+    };
+    fundoTimer=setTimeout(quadro,leve?100:50);
+  }
   // ---------- apresentação ----------
   const vivas = [], novas = [], fixas = [], vistas = new Set(), exibidas = new Set();
   let primeiraBusca = true;
@@ -523,7 +558,11 @@ function tv() {
   let qrSVG = null;
   function mostrar(html, ms, classe) {
     const velhos = palco.querySelectorAll('.slide');
-    velhos.forEach(v => { if (v.querySelector('#qr')) v.remove(); else { v.classList.remove('on'); setTimeout(() => v.remove(), v.classList.contains('foto') ? 1500 : 2100); } });
+    velhos.forEach(v => {
+      if (!v.classList.contains('on') || v.querySelector('#qr') || leve) v.remove();
+      else { v.classList.remove('on'); setTimeout(() => v.remove(), v.classList.contains('foto') ? 1500 : 2100); }
+    });
+    atualizarFundo(!['horario','qr','mosaico'].includes(classe));
     $('#relogio').classList.toggle('visivel', classe === 'horario');
     const d = document.createElement('div');
     d.className = 'slide ' + (classe || ''); d.innerHTML = html; palco.appendChild(d);
@@ -534,18 +573,23 @@ function tv() {
   function foto(src, nova) {
     const img = new Image(), geracao = geracaoSlide;
     let fim = false;
-    fotoPendente = {src, nova};
+    const cancelar = () => { if(fim)return;fim=true;clearTimeout(limite);img.onload=null;img.onerror=null;img.removeAttribute('src'); };
+    fotoPendente = {src, nova, cancelar};
     const encerrar = ok => {
-      if (fim) return; fim = true; clearTimeout(limite);
-      if (geracao !== geracaoSlide) return;
+      if (fim) return; fim = true; clearTimeout(limite);img.onload=null;img.onerror=null;
+      if (geracao !== geracaoSlide) {img.removeAttribute('src');return;}
       fotoPendente = null;
       if (ok) {
         exibidas.add(src);
         const proporcao = img.naturalWidth / img.naturalHeight || 1;
         const largura = Math.min(1680, 820*proporcao), altura = largura/proporcao;
         const tamanho = `width:${largura/1800*100}%;height:${altura/910*100}%`;
-        return mostrar(`<div class="moldura-foto" style="${tamanho}"><img src="${src}" alt="Foto do evento"><i class="canto-foto tl"></i><i class="canto-foto tr"></i><i class="canto-foto bl"></i><i class="canto-foto br"></i></div><div class="legenda-foto" aria-hidden="true"><span>✦</span> Memórias da virada <span>✦</span></div><div class="progresso-foto" aria-hidden="true"><i></i></div>`, 7000, 'foto');
+        img.alt='Foto do evento';img.decoding='async';
+        const slide=mostrar(`<div class="moldura-foto" style="${tamanho}"><i class="canto-foto tl"></i><i class="canto-foto tr"></i><i class="canto-foto bl"></i><i class="canto-foto br"></i></div><div class="legenda-foto" aria-hidden="true"><span>✦</span> Memórias da virada <span>✦</span></div><div class="progresso-foto" aria-hidden="true"><i></i></div>`, 7000, 'foto');
+        slide.querySelector('.moldura-foto').prepend(img);
+        return slide;
       }
+      img.removeAttribute('src');
       // Não travar em uma foto indisponível: tentar de novo no ciclo seguinte.
       exibidas.add(src);
       clearTimeout(timer); timer = setTimeout(proximo, 1000);
@@ -579,11 +623,12 @@ function tv() {
     const album = Array.from(new Set(fixas.concat(vivas)));
     if (!album.length) return false;
     const ordenadas = album.slice(cursorMosaico%album.length).concat(album.slice(0,cursorMosaico%album.length));
-    const escolhidas = Array.from(new Set(novas.concat(ordenadas))).slice(0,6);
-    cursorMosaico = (cursorMosaico + 6) % album.length;
+    const limite=leve?3:6;
+    const escolhidas = Array.from(new Set(novas.concat(ordenadas))).slice(0,limite);
+    cursorMosaico = (cursorMosaico + limite) % album.length;
     const cols = escolhidas.length <= 2 ? escolhidas.length : 3;
     const rows = Math.ceil(escolhidas.length/cols);
-    const tiles = escolhidas.map((src,i)=>`<figure class="memoria-tile" style="--atraso:${i*.32}s"><img src="${src}" alt="Memória da virada"><i aria-hidden="true">✧</i></figure>`).join('');
+    const tiles = escolhidas.map((src,i)=>`<figure class="memoria-tile" style="--atraso:${i*.32}s"><img src="${esc(src)}" decoding="async" alt="Memória da virada"><i aria-hidden="true">✧</i></figure>`).join('');
     mostrar(`<div class="mosaico-titulo">Galeria de Memórias</div><div class="mosaico-subtitulo" aria-hidden="true">✦</div><div class="mosaico-grade" style="--cols:${cols};--rows:${rows}">${tiles}</div>`, 24000, 'mosaico');
     return true;
   }
@@ -593,6 +638,7 @@ function tv() {
     clearTimeout(timer);
     if (fotoPendente) {
       if (fotoPendente.nova) novas.unshift(fotoPendente.src);
+      fotoPendente.cancelar();
       fotoPendente = null;
     }
     if (OpenCountdown.qrDue(Date.now(), ultimoQR, INTERVALO_QR)) {
@@ -622,10 +668,12 @@ function tv() {
   if (!ENSAIO) { try { concluida = localStorage.getItem(CHAVE_CELEBRACAO)==='1'; } catch (_) {} }
   function iniciarCelebracao() {
     celebrando = true;
+    atualizarFundo(false);
     clearTimeout(timer);
     geracaoSlide++;
     if (fotoPendente) {
       if (fotoPendente.nova) novas.unshift(fotoPendente.src);
+      fotoPendente.cancelar();
       fotoPendente = null;
     }
     palco.querySelectorAll('.slide').forEach(v => v.remove());
@@ -670,19 +718,36 @@ function tv() {
         const fogoRosado = "<svg viewBox=\"0 0 260 260\" xmlns=\"http://www.w3.org/2000/svg\" aria-hidden=\"true\"><path d=\"M158.3 130.0Q184.1 133.4 213.2 140.6\" stroke=\"#fff7e3\" fill=\"none\" stroke-linecap=\"round\" stroke-width=\"1.65\" opacity=\"0.88\"/><circle cx=\"220.5\" cy=\"137.3\" r=\"1.51\" fill=\"#fff7e3\" opacity=\".9\"/><circle cx=\"217.1\" cy=\"132.7\" r=\"1.03\" fill=\"#fff7e3\" opacity=\".9\"/><path d=\"M150.6 133.9Q198.0 146.5 233.9 161.4\" stroke=\"#eec8a6\" fill=\"none\" stroke-linecap=\"round\" stroke-width=\"1.45\" opacity=\"0.95\"/><circle cx=\"229.0\" cy=\"151.8\" r=\"1.58\" fill=\"#eec8a6\" opacity=\".9\"/><circle cx=\"237.9\" cy=\"156.6\" r=\"1.70\" fill=\"#eec8a6\" opacity=\".9\"/><path d=\"M160.5 141.8Q185.6 155.1 214.4 174.1\" stroke=\"#f4a4a0\" fill=\"none\" stroke-linecap=\"round\" stroke-width=\"1.24\" opacity=\"0.82\"/><circle cx=\"212.4\" cy=\"167.7\" r=\"0.70\" fill=\"#f4a4a0\" opacity=\".9\"/><circle cx=\"222.0\" cy=\"169.9\" r=\"0.90\" fill=\"#f4a4a0\" opacity=\".9\"/><path d=\"M148.9 141.7Q172.8 160.0 194.5 181.0\" stroke=\"#fff7e3\" fill=\"none\" stroke-linecap=\"round\" stroke-width=\"1.50\" opacity=\"0.64\"/><circle cx=\"195.2\" cy=\"176.4\" r=\"1.01\" fill=\"#fff7e3\" opacity=\".9\"/><circle cx=\"206.3\" cy=\"180.3\" r=\"1.46\" fill=\"#fff7e3\" opacity=\".9\"/><path d=\"M146.3 144.9Q166.3 166.8 184.2 191.2\" stroke=\"#eec8a6\" fill=\"none\" stroke-linecap=\"round\" stroke-width=\"1.21\" opacity=\"0.74\"/><circle cx=\"190.4\" cy=\"194.7\" r=\"1.73\" fill=\"#eec8a6\" opacity=\".9\"/><circle cx=\"196.3\" cy=\"192.8\" r=\"1.19\" fill=\"#eec8a6\" opacity=\".9\"/><path d=\"M143.9 148.3Q161.9 176.6 177.1 206.0\" stroke=\"#f4a4a0\" fill=\"none\" stroke-linecap=\"round\" stroke-width=\"0.91\" opacity=\"0.91\"/><circle cx=\"179.8\" cy=\"206.3\" r=\"1.34\" fill=\"#f4a4a0\" opacity=\".9\"/><circle cx=\"177.5\" cy=\"197.1\" r=\"1.02\" fill=\"#f4a4a0\" opacity=\".9\"/><path d=\"M137.6 145.3Q153.6 182.6 164.0 214.8\" stroke=\"#fff7e3\" fill=\"none\" stroke-linecap=\"round\" stroke-width=\"1.33\" opacity=\"0.63\"/><circle cx=\"172.9\" cy=\"221.4\" r=\"1.61\" fill=\"#fff7e3\" opacity=\".9\"/><circle cx=\"171.7\" cy=\"217.1\" r=\"1.31\" fill=\"#fff7e3\" opacity=\".9\"/><path d=\"M136.7 153.5Q146.8 197.2 152.8 237.0\" stroke=\"#eec8a6\" fill=\"none\" stroke-linecap=\"round\" stroke-width=\"1.61\" opacity=\"0.62\"/><circle cx=\"156.2\" cy=\"238.0\" r=\"1.39\" fill=\"#eec8a6\" opacity=\".9\"/><circle cx=\"158.1\" cy=\"236.5\" r=\"0.69\" fill=\"#eec8a6\" opacity=\".9\"/><path d=\"M131.9 150.3Q134.8 202.7 134.1 244.9\" stroke=\"#f4a4a0\" fill=\"none\" stroke-linecap=\"round\" stroke-width=\"1.22\" opacity=\"0.70\"/><circle cx=\"143.5\" cy=\"249.9\" r=\"0.97\" fill=\"#f4a4a0\" opacity=\".9\"/><circle cx=\"142.0\" cy=\"245.9\" r=\"1.64\" fill=\"#f4a4a0\" opacity=\".9\"/><path d=\"M126.7 165.4Q121.9 200.9 114.3 241.5\" stroke=\"#fff7e3\" fill=\"none\" stroke-linecap=\"round\" stroke-width=\"1.13\" opacity=\"0.65\"/><circle cx=\"122.5\" cy=\"249.1\" r=\"1.39\" fill=\"#fff7e3\" opacity=\".9\"/><circle cx=\"118.0\" cy=\"240.9\" r=\"1.07\" fill=\"#fff7e3\" opacity=\".9\"/><path d=\"M122.7 155.6Q108.7 200.2 94.1 239.9\" stroke=\"#eec8a6\" fill=\"none\" stroke-linecap=\"round\" stroke-width=\"0.90\" opacity=\"0.85\"/><circle cx=\"102.5\" cy=\"246.7\" r=\"0.91\" fill=\"#eec8a6\" opacity=\".9\"/><circle cx=\"100.0\" cy=\"249.2\" r=\"1.57\" fill=\"#eec8a6\" opacity=\".9\"/><path d=\"M121.6 146.8Q101.0 186.7 82.9 218.8\" stroke=\"#f4a4a0\" fill=\"none\" stroke-linecap=\"round\" stroke-width=\"1.35\" opacity=\"0.67\"/><circle cx=\"83.1\" cy=\"229.6\" r=\"0.74\" fill=\"#f4a4a0\" opacity=\".9\"/><circle cx=\"89.0\" cy=\"219.7\" r=\"1.06\" fill=\"#f4a4a0\" opacity=\".9\"/><path d=\"M115.6 149.0Q98.5 171.6 79.7 195.5\" stroke=\"#fff7e3\" fill=\"none\" stroke-linecap=\"round\" stroke-width=\"1.39\" opacity=\"0.70\"/><circle cx=\"78.1\" cy=\"200.1\" r=\"1.64\" fill=\"#fff7e3\" opacity=\".9\"/><circle cx=\"76.2\" cy=\"202.2\" r=\"1.37\" fill=\"#fff7e3\" opacity=\".9\"/><path d=\"M114.6 144.1Q81.2 174.3 53.0 198.8\" stroke=\"#eec8a6\" fill=\"none\" stroke-linecap=\"round\" stroke-width=\"1.08\" opacity=\"0.70\"/><circle cx=\"48.9\" cy=\"207.5\" r=\"0.61\" fill=\"#eec8a6\" opacity=\".9\"/><circle cx=\"56.3\" cy=\"206.4\" r=\"0.98\" fill=\"#eec8a6\" opacity=\".9\"/><path d=\"M108.1 143.5Q72.0 165.9 39.2 185.5\" stroke=\"#f4a4a0\" fill=\"none\" stroke-linecap=\"round\" stroke-width=\"1.49\" opacity=\"0.76\"/><circle cx=\"36.1\" cy=\"196.2\" r=\"0.64\" fill=\"#f4a4a0\" opacity=\".9\"/><circle cx=\"46.7\" cy=\"191.7\" r=\"1.58\" fill=\"#f4a4a0\" opacity=\".9\"/><path d=\"M115.8 135.5Q76.2 151.3 46.3 163.2\" stroke=\"#fff7e3\" fill=\"none\" stroke-linecap=\"round\" stroke-width=\"0.95\" opacity=\"0.75\"/><circle cx=\"49.8\" cy=\"166.3\" r=\"0.69\" fill=\"#fff7e3\" opacity=\".9\"/><circle cx=\"43.5\" cy=\"169.4\" r=\"0.61\" fill=\"#fff7e3\" opacity=\".9\"/><path d=\"M111.5 133.5Q78.1 140.4 49.8 146.5\" stroke=\"#eec8a6\" fill=\"none\" stroke-linecap=\"round\" stroke-width=\"0.96\" opacity=\"0.75\"/><circle cx=\"47.7\" cy=\"154.0\" r=\"0.96\" fill=\"#eec8a6\" opacity=\".9\"/><circle cx=\"47.6\" cy=\"150.1\" r=\"1.38\" fill=\"#eec8a6\" opacity=\".9\"/><path d=\"M111.0 130.0Q65.1 130.4 30.2 130.5\" stroke=\"#f4a4a0\" fill=\"none\" stroke-linecap=\"round\" stroke-width=\"1.01\" opacity=\"0.74\"/><circle cx=\"33.9\" cy=\"134.3\" r=\"1.74\" fill=\"#f4a4a0\" opacity=\".9\"/><circle cx=\"20.3\" cy=\"132.4\" r=\"1.36\" fill=\"#f4a4a0\" opacity=\".9\"/><path d=\"M108.9 126.1Q72.2 119.7 41.6 114.4\" stroke=\"#fff7e3\" fill=\"none\" stroke-linecap=\"round\" stroke-width=\"1.33\" opacity=\"0.67\"/><circle cx=\"33.2\" cy=\"115.3\" r=\"0.64\" fill=\"#fff7e3\" opacity=\".9\"/><circle cx=\"38.6\" cy=\"123.0\" r=\"1.53\" fill=\"#fff7e3\" opacity=\".9\"/><path d=\"M104.5 120.1Q77.6 110.2 50.4 100.0\" stroke=\"#eec8a6\" fill=\"none\" stroke-linecap=\"round\" stroke-width=\"0.94\" opacity=\"0.68\"/><circle cx=\"41.3\" cy=\"102.8\" r=\"0.85\" fill=\"#eec8a6\" opacity=\".9\"/><circle cx=\"53.9\" cy=\"107.4\" r=\"0.67\" fill=\"#eec8a6\" opacity=\".9\"/><path d=\"M103.2 113.4Q72.0 94.1 42.6 75.0\" stroke=\"#f4a4a0\" fill=\"none\" stroke-linecap=\"round\" stroke-width=\"1.40\" opacity=\"0.86\"/><circle cx=\"40.8\" cy=\"81.2\" r=\"0.70\" fill=\"#f4a4a0\" opacity=\".9\"/><circle cx=\"37.9\" cy=\"79.1\" r=\"0.97\" fill=\"#f4a4a0\" opacity=\".9\"/><path d=\"M114.4 115.8Q87.8 91.5 66.9 71.8\" stroke=\"#fff7e3\" fill=\"none\" stroke-linecap=\"round\" stroke-width=\"0.92\" opacity=\"0.95\"/><circle cx=\"55.8\" cy=\"72.4\" r=\"0.90\" fill=\"#fff7e3\" opacity=\".9\"/><circle cx=\"58.7\" cy=\"67.1\" r=\"1.20\" fill=\"#fff7e3\" opacity=\".9\"/><path d=\"M119.4 115.9Q94.9 83.0 78.3 59.1\" stroke=\"#eec8a6\" fill=\"none\" stroke-linecap=\"round\" stroke-width=\"1.33\" opacity=\"0.66\"/><circle cx=\"71.6\" cy=\"62.9\" r=\"1.18\" fill=\"#eec8a6\" opacity=\".9\"/><circle cx=\"72.9\" cy=\"60.5\" r=\"1.51\" fill=\"#eec8a6\" opacity=\".9\"/><path d=\"M116.8 103.5Q105.8 80.1 95.1 55.1\" stroke=\"#f4a4a0\" fill=\"none\" stroke-linecap=\"round\" stroke-width=\"1.21\" opacity=\"0.79\"/><circle cx=\"86.0\" cy=\"51.4\" r=\"1.75\" fill=\"#f4a4a0\" opacity=\".9\"/><circle cx=\"91.5\" cy=\"57.2\" r=\"1.22\" fill=\"#f4a4a0\" opacity=\".9\"/><path d=\"M123.7 108.0Q116.5 79.6 111.7 54.8\" stroke=\"#fff7e3\" fill=\"none\" stroke-linecap=\"round\" stroke-width=\"1.68\" opacity=\"0.85\"/><circle cx=\"110.4\" cy=\"60.0\" r=\"1.36\" fill=\"#fff7e3\" opacity=\".9\"/><circle cx=\"109.7\" cy=\"61.4\" r=\"0.64\" fill=\"#fff7e3\" opacity=\".9\"/><path d=\"M126.5 92.0Q125.2 61.1 125.9 26.7\" stroke=\"#eec8a6\" fill=\"none\" stroke-linecap=\"round\" stroke-width=\"0.92\" opacity=\"0.68\"/><circle cx=\"118.1\" cy=\"25.1\" r=\"1.13\" fill=\"#eec8a6\" opacity=\".9\"/><circle cx=\"116.0\" cy=\"31.4\" r=\"0.81\" fill=\"#eec8a6\" opacity=\".9\"/><path d=\"M132.2 105.8Q136.3 78.2 142.2 53.6\" stroke=\"#f4a4a0\" fill=\"none\" stroke-linecap=\"round\" stroke-width=\"1.22\" opacity=\"0.78\"/><circle cx=\"135.1\" cy=\"59.4\" r=\"1.02\" fill=\"#f4a4a0\" opacity=\".9\"/><circle cx=\"137.4\" cy=\"50.8\" r=\"1.46\" fill=\"#f4a4a0\" opacity=\".9\"/><path d=\"M135.3 111.4Q146.1 80.3 157.2 57.2\" stroke=\"#fff7e3\" fill=\"none\" stroke-linecap=\"round\" stroke-width=\"1.43\" opacity=\"0.59\"/><circle cx=\"148.2\" cy=\"61.7\" r=\"1.27\" fill=\"#fff7e3\" opacity=\".9\"/><circle cx=\"156.2\" cy=\"51.6\" r=\"0.90\" fill=\"#fff7e3\" opacity=\".9\"/><path d=\"M139.7 110.6Q162.9 69.9 183.4 42.1\" stroke=\"#eec8a6\" fill=\"none\" stroke-linecap=\"round\" stroke-width=\"0.93\" opacity=\"0.88\"/><circle cx=\"177.4\" cy=\"38.7\" r=\"1.56\" fill=\"#eec8a6\" opacity=\".9\"/><circle cx=\"173.9\" cy=\"41.8\" r=\"1.71\" fill=\"#eec8a6\" opacity=\".9\"/><path d=\"M140.3 116.3Q164.7 88.4 185.3 70.5\" stroke=\"#f4a4a0\" fill=\"none\" stroke-linecap=\"round\" stroke-width=\"1.69\" opacity=\"0.74\"/><circle cx=\"183.7\" cy=\"68.9\" r=\"1.41\" fill=\"#f4a4a0\" opacity=\".9\"/><circle cx=\"188.0\" cy=\"60.5\" r=\"1.11\" fill=\"#f4a4a0\" opacity=\".9\"/><path d=\"M154.4 107.7Q186.9 82.7 219.8 62.8\" stroke=\"#fff7e3\" fill=\"none\" stroke-linecap=\"round\" stroke-width=\"0.84\" opacity=\"0.91\"/><circle cx=\"216.8\" cy=\"51.1\" r=\"0.69\" fill=\"#fff7e3\" opacity=\".9\"/><circle cx=\"220.1\" cy=\"55.2\" r=\"0.78\" fill=\"#fff7e3\" opacity=\".9\"/><path d=\"M150.9 117.1Q177.2 104.4 203.8 95.7\" stroke=\"#eec8a6\" fill=\"none\" stroke-linecap=\"round\" stroke-width=\"0.93\" opacity=\"0.93\"/><circle cx=\"207.6\" cy=\"83.3\" r=\"1.72\" fill=\"#eec8a6\" opacity=\".9\"/><circle cx=\"206.4\" cy=\"92.1\" r=\"1.51\" fill=\"#eec8a6\" opacity=\".9\"/><path d=\"M149.8 122.3Q184.3 112.5 214.4 108.5\" stroke=\"#f4a4a0\" fill=\"none\" stroke-linecap=\"round\" stroke-width=\"0.76\" opacity=\"0.77\"/><circle cx=\"221.2\" cy=\"103.4\" r=\"1.16\" fill=\"#f4a4a0\" opacity=\".9\"/><circle cx=\"209.1\" cy=\"107.4\" r=\"1.24\" fill=\"#f4a4a0\" opacity=\".9\"/><path d=\"M159.5 124.5Q204.9 119.9 245.8 120.9\" stroke=\"#fff7e3\" fill=\"none\" stroke-linecap=\"round\" stroke-width=\"1.33\" opacity=\"0.80\"/><circle cx=\"253.7\" cy=\"114.4\" r=\"0.98\" fill=\"#fff7e3\" opacity=\".9\"/><circle cx=\"242.4\" cy=\"116.5\" r=\"1.13\" fill=\"#fff7e3\" opacity=\".9\"/><circle cx=\"171.3\" cy=\"137.1\" r=\"1.5\" fill=\"#fff7e3\" opacity=\".8\"/><circle cx=\"172.0\" cy=\"159.9\" r=\"1.5\" fill=\"#fff7e3\" opacity=\".8\"/><circle cx=\"151.9\" cy=\"169.9\" r=\"1.5\" fill=\"#fff7e3\" opacity=\".8\"/><circle cx=\"132.5\" cy=\"175.5\" r=\"1.5\" fill=\"#fff7e3\" opacity=\".8\"/><circle cx=\"115.8\" cy=\"164.1\" r=\"1.5\" fill=\"#fff7e3\" opacity=\".8\"/><circle cx=\"99.7\" cy=\"157.0\" r=\"1.5\" fill=\"#fff7e3\" opacity=\".8\"/><circle cx=\"95.6\" cy=\"139.8\" r=\"1.5\" fill=\"#fff7e3\" opacity=\".8\"/><circle cx=\"83.9\" cy=\"122.1\" r=\"1.5\" fill=\"#fff7e3\" opacity=\".8\"/><circle cx=\"100.3\" cy=\"108.9\" r=\"1.5\" fill=\"#fff7e3\" opacity=\".8\"/><circle cx=\"104.2\" cy=\"83.2\" r=\"1.5\" fill=\"#fff7e3\" opacity=\".8\"/><circle cx=\"127.5\" cy=\"83.8\" r=\"1.5\" fill=\"#fff7e3\" opacity=\".8\"/><circle cx=\"146.4\" cy=\"90.6\" r=\"1.5\" fill=\"#fff7e3\" opacity=\".8\"/><circle cx=\"165.8\" cy=\"98.1\" r=\"1.5\" fill=\"#fff7e3\" opacity=\".8\"/><circle cx=\"174.7\" cy=\"117.2\" r=\"1.5\" fill=\"#fff7e3\" opacity=\".8\"/><circle cx=\"130\" cy=\"130\" r=\"3.3\" fill=\"#fff6d1\"/></svg>";
         const moldura = "<svg class=\"finale-ornamentos\" viewBox=\"0 0 1600 900\" xmlns=\"http://www.w3.org/2000/svg\" aria-hidden=\"true\"><defs><g id=\"finale-canto\" fill=\"none\" stroke=\"#dfb872\" stroke-linecap=\"round\"><path d=\"M42 174Q72 82 179 42M42 115Q62 62 115 42M42 74Q59 52 74 42\" stroke-width=\"2\"/><path d=\"M42 172Q70 137 106 136Q77 154 42 172M68 117Q77 79 121 66Q100 102 68 117M110 73Q150 57 179 42Q156 71 110 73\" fill=\"#d9b370\" stroke-width=\"1\" opacity=\".68\"/><path d=\"M52 145Q62 126 69 120M52 145Q71 149 81 146\" stroke-width=\"1.5\" opacity=\".78\"/><path d=\"M65 132Q75 113 82 107M65 132Q84 136 94 133\" stroke-width=\"1.5\" opacity=\".78\"/><path d=\"M78 119Q88 100 95 94M78 119Q97 123 107 120\" stroke-width=\"1.5\" opacity=\".78\"/><path d=\"M91 106Q101 87 108 81M91 106Q110 110 120 107\" stroke-width=\"1.5\" opacity=\".78\"/><path d=\"M104 93Q114 74 121 68M104 93Q123 97 133 94\" stroke-width=\"1.5\" opacity=\".78\"/><path d=\"M117 80Q127 61 134 55M117 80Q136 84 146 81\" stroke-width=\"1.5\" opacity=\".78\"/><path d=\"M130 67Q140 48 147 42M130 67Q149 71 159 68\" stroke-width=\"1.5\" opacity=\".78\"/><path d=\"M143 54Q153 35 160 29M143 54Q162 58 172 55\" stroke-width=\"1.5\" opacity=\".78\"/><circle cx=\"49\" cy=\"49\" r=\"5\" fill=\"#fce2a5\"/><circle cx=\"69\" cy=\"69\" r=\"2.3\" fill=\"#fce2a5\"/></g></defs><use href=\"#finale-canto\"/><use href=\"#finale-canto\" transform=\"translate(1600 0) scale(-1 1)\"/><use href=\"#finale-canto\" transform=\"translate(0 900) scale(1 -1)\"/><use href=\"#finale-canto\" transform=\"translate(1600 900) scale(-1 -1)\"/></svg>";
         const locais = [[12,20,0,25],[87,23,.45,30],[17,73,1.25,28],[84,72,1.9,27],[31,10,2.5,19],[69,11,3.1,19],[9,49,3.7,19],[91,51,4.3,19]];
-        const fogos = locais.map(([x,y,d,t],i) => '<div aria-hidden="true" class="finale-fogo" style="--x:'+x+'%;--y:'+y+'%;--delay:'+d+'s;--tamanho:'+t+'em">'+(i%3===1?fogoRosado:fogoOuro)+'</div>').join('');
+        const fogos = (leve?locais.slice(0,3):locais.slice(0,6)).map(([x,y,d,t],i) => '<div aria-hidden="true" class="finale-fogo" style="--x:'+x+'%;--y:'+y+'%;--delay:'+d+'s;--tamanho:'+t+'em">'+(i%3===1?fogoRosado:fogoOuro)+'</div>').join('');
         const pontos = [[8,14],[17,32],[7,60],[24,82],[30,15],[42,9],[56,10],[74,16],[89,29],[93,43],[88,82],[80,87],[64,91],[49,86],[30,92],[7,82],[14,44],[92,61],[39,80],[61,82],[26,9],[74,8],[11,89],[92,91]];
-        const brilhos = pontos.map(([x,y],i) => '<span aria-hidden="true" class="finale-particula" style="--x:'+x+'%;--y:'+y+'%;--tam:'+(0.85+(i%4)*.40)+'em;--delay:'+((i%6)*.32)+'s">'+(i%3===0?'✦':'·')+'</span>').join('');
+        const brilhos = (leve?pontos.slice(0,8):pontos.slice(0,16)).map(([x,y],i) => '<span aria-hidden="true" class="finale-particula" style="--x:'+x+'%;--y:'+y+'%;--tam:'+(0.85+(i%4)*.40)+'em;--delay:'+((i%6)*.32)+'s">'+(i%3===0?'✦':'·')+'</span>').join('');
         painelCelebracao.innerHTML = fogos + moldura + brilhos + '<div class="finale-centro"><div class="finale-data">1 de janeiro · '+ANO+'</div><div aria-hidden="true" class="finale-estrela">✦</div><h1 class="mensagem-virada">'+esc(CFG.labels.celebration)+'</h1><div class="finale-linha" aria-hidden="true"><b>✧</b></div><p class="finale-subtitulo">'+esc(CFG.labels.subtitle)+'</p></div>';
       }
       alarmeCelebracao = setTimeout(sincronizarCelebracao,Math.max(1,fim-Date.now()));
     }
   }
-  relogio(); setInterval(relogio, 250);
+  let relogioTimer;
+  function atualizarRelogio(){
+    clearTimeout(relogioTimer);
+    if(document.hidden)return;
+    relogio();
+    relogioTimer=setTimeout(atualizarRelogio,1000-Date.now()%1000+10);
+  }
+  atualizarRelogio();
   proximo();
   sincronizarFotos();
   sincronizarCelebracao();
-  document.addEventListener('visibilitychange',sincronizarCelebracao);
+  document.addEventListener('visibilitychange',()=>{
+    document.body.classList.toggle('pausada',document.hidden);
+    atualizarRelogio();
+    if(document.hidden){
+      clearTimeout(timer);clearTimeout(fundoTimer);
+      if(fotoPendente){if(fotoPendente.nova)novas.unshift(fotoPendente.src);fotoPendente.cancelar();fotoPendente=null;geracaoSlide++;}
+      return;
+    }
+    sincronizarCelebracao();
+    if(!celebrando)proximo();
+  });
 
 }
 </script>
