@@ -21,6 +21,16 @@ Display a clock and photo slideshow on your TV, invite trusted guests to upload 
 - Ten-second fullscreen countdown, thirty-second celebration and automatic return.
 - Lightweight display mode and a rehearsal mode.
 
+## Real screenshots
+
+**New Year's countdown**
+
+![OpenCountdown clock and countdown](docs/assets/contagem.jpg)
+
+**Midnight celebration (rehearsal mode)**
+
+![New Year's celebration with golden fireworks](docs/assets/celebracao.jpg)
+
 ## Quick start
 
 Requires Node.js 22+, npm and a Cloudflare account for hosting.

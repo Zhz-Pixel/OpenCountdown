@@ -28,6 +28,16 @@ Não é preciso instalar um aplicativo nos celulares. Você hospeda sua própria
 | **Virada automática** | Dez segundos finais em tela cheia, 30 segundos de celebração e volta à apresentação. |
 | **Tempo real** | WebSocket com Durable Objects e consulta HTTP de reserva. |
 
+## Telas reais do OpenCountdown
+
+**Contagem regressiva para 2027**
+
+![Painel do OpenCountdown com relógio e contagem regressiva](docs/assets/contagem.jpg)
+
+**Celebração da virada (modo de ensaio)**
+
+![Tela de celebração de Ano-Novo com fogos dourados](docs/assets/celebracao.jpg)
+
 ## Comece em 3 passos
 
 > **Requisitos:** Node.js 22+, npm e uma conta [Cloudflare](https://dash.cloudflare.com/) para hospedar. A arquitetura foi projetada para o plano gratuito; confira os [limites do Workers](https://developers.cloudflare.com/workers/platform/limits/) e [preços de Durable Objects](https://developers.cloudflare.com/durable-objects/platform/pricing/) antes de disponibilizar para muitas pessoas.
