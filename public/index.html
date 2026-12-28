@@ -187,18 +187,49 @@ body.tv{background:radial-gradient(ellipse at 50% 38%,#252525 0%,#111 44%,var(--
 .tv.leve .memoria-tile,.tv.leve .finale-particula{animation:none;opacity:.65}
 .tv.leve #celebracao .finale-centro,.tv.leve #celebracao .mensagem-virada{animation:none;text-shadow:0 .055em .08em #000}
 .tv.pausada #palco *,.tv.pausada #palco *::before,.tv.pausada #palco *::after{animation-play-state:paused!important}
+
+#mod-painel,#admin-painel{max-width:min(92vw,480px);width:100%;border:1px solid #b79b58;background:#151515;color:#f7f3e8;border-radius:22px;padding:18px;margin:auto;font:1rem/1.4 system-ui,sans-serif;max-height:85vh;overflow:auto;text-align:center}
+#mod-painel::backdrop{background:#000b}
+#mod-painel h2,#admin-painel h2{font-size:1.35rem;color:#f3d588;margin-bottom:8px}
+#mod-painel button,#admin-painel button{display:inline-block;min-height:44px;border:1px solid #887642;background:#29231a;color:#fff;border-radius:12px;padding:10px 14px;margin:4px;font:600 1rem system-ui,sans-serif;cursor:pointer}
+#mod-painel button:disabled,#admin-painel button:disabled{opacity:.5}
+#mod-painel figure{margin:12px 0;padding:10px;border:1px solid #444;border-radius:14px;background:#232323}
+#mod-painel img{display:block;width:100%;max-height:42vh;object-fit:contain;border-radius:9px}
+#mod-painel .aprovar{background:#18553a;border-color:#3a9562}
+#mod-painel .recusar{background:#662737;border-color:#b65b6a}
+#mod-painel .linha-mod{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+#mod-aviso,#admin-status{font-size:.95rem;color:#f3d588;min-height:1.4em;margin:8px 0}
+#admin-painel{margin:22px auto}#admin-painel input{display:block;width:100%;border:1px solid #887642;border-radius:12px;background:#090909;padding:12px;color:#fff;font:1rem system-ui,sans-serif;margin:12px 0}
+#envio #abrir-mod{position:static;background:transparent;color:#f3d588;border:1px solid #887642}
+
 </style></head><body>
 
 <main id="envio" hidden>
 <h1>OpenCountdown</h1>
-<div>Faça parte da virada! Envie suas fotos para o telão.</div>
+<div>Faça parte da virada! Envie suas fotos para aprovação antes do telão.</div>
 <label><svg class="lucide lucide-images" xmlns="http://www.w3.org/2000/svg" width="1.2em" height="1.2em" style="vertical-align:-.2em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M18 22H4a2 2 0 0 1-2-2V6" /> <path d="m22 13-1.296-1.296a2.41 2.41 0 0 0-3.408 0L11 18" /> <circle cx="12" cy="8" r="2" /> <rect width="16" height="16" x="6" y="2" rx="2" /> </svg> Escolher fotos<input type="file" accept="image/*,.heic,.heif" multiple></label>
 <label><svg class="lucide lucide-camera" xmlns="http://www.w3.org/2000/svg" width="1.2em" height="1.2em" style="vertical-align:-.2em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" /> <circle cx="12" cy="13" r="3" /> </svg> Tirar uma foto<input type="file" accept="image/*" capture="environment"></label>
 <div id="previa"></div>
-<button disabled>Enviar ao telão</button>
+<button id="enviar-fotos" disabled>Enviar para aprovação</button>
 <div id="status" role="status"></div>
+<button id="abrir-mod" type="button" hidden>Moderação de fotos</button>
 <button id="instalar" type="button">Instalar no celular</button>
 <p id="dica" hidden style="font-size:19px"></p>
+</main>
+<dialog id="mod-painel" aria-label="Moderação de fotos">
+<h2>Moderação de fotos</h2>
+<div class="linha-mod"><button id="mod-atualizar" type="button">Atualizar fila</button><button id="mod-fechar" type="button">Fechar</button></div>
+<div id="mod-aviso" role="status"></div><div id="mod-fila"></div>
+<div class="linha-mod"><button id="mod-anterior" type="button" hidden>Anterior</button><button id="mod-proximas" type="button" hidden>Próximas</button></div>
+<button id="mod-reset" type="button">Liberar moderação</button>
+</dialog>
+<main id="admin-painel" hidden>
+<h2>Recuperação do moderador</h2>
+<div>Use a chave de recuperação configurada no Worker para liberar a moderação desta sala. Fotos e pendências serão mantidas.</div>
+<label for="admin-chave">Chave de recuperação</label><input id="admin-chave" type="password" autocomplete="off" maxlength="256">
+<button id="admin-reset" type="button">Zerar moderador</button>
+<div id="admin-status" role="status"></div>
+<a id="voltar-envio" style="color:#f3d588">Voltar para o envio</a>
 </main>
 <div id="palco" hidden><svg class="decoracao" aria-hidden="true" viewBox="0 0 1920 1080" xmlns="http://www.w3.org/2000/svg"><defs><g id="canto-novo" stroke="#f3d588" fill="none" stroke-width="2"><path d="M28 160V28H160M45 135V45H135M62 104V62H104" opacity=".7"/><path d="M28 28l34 34 34-34M28 28l34 34-34 34" opacity=".55"/><path d="M145 28l8 8-8 8-8-8zM28 145l8 8-8 8-8-8z" fill="#f3d588" stroke="none"/></g></defs><use href="#canto-novo"/><use href="#canto-novo" transform="translate(1920,0) scale(-1,1)"/><use href="#canto-novo" transform="translate(0,1080) scale(1,-1)"/><use href="#canto-novo" transform="translate(1920,1080) scale(-1,-1)"/></svg><div id="letreiro">OpenCountdown</div><canvas width="1920" height="1080"></canvas></div>
 
@@ -223,7 +254,105 @@ function pedir(url, op = {}, ms = 10000) {
   return fetch(url, {...op, signal: c.signal}).finally(() => clearTimeout(t));
 }
 $('#envio h1').textContent = CFG.labels.title;
-P.has('enviar') ? celular() : tv();
+P.has('admin') ? painelAdmin() : P.has('enviar') ? celular() : tv();
+
+
+function aparelhoDaSala(){
+  const chave='oc-aparelho:'+K;
+  let token;
+  try { token=localStorage.getItem(chave); } catch {}
+  if(!/^[a-f0-9]{32,128}$/i.test(token||'')){
+    token=Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('');
+    try { localStorage.setItem(chave,token); } catch {}
+  }
+  return token;
+}
+function painelAdmin(){
+  $('#admin-painel').hidden=false;
+  $('#voltar-envio').href='?enviar=1&k='+encodeURIComponent(K);
+  const botao=$('#admin-reset'), chave=$('#admin-chave'), aviso=$('#admin-status');
+  botao.onclick=async()=>{
+    if(!chave.value){aviso.textContent='Informe a chave de recuperação.';return;}
+    if(!confirm('Liberar a moderação desta sala? As fotos serão preservadas.'))return;
+    botao.disabled=true;
+    try{
+      const r=await pedir('/admin/moderador/reset'+Q,{method:'POST',headers:{'x-aparelho':aparelhoDaSala(),Authorization:'Bearer '+chave.value},cache:'no-store'});
+      aviso.textContent=r.ok?'Moderador liberado. O próximo celular que abrir o QR assumirá.':r.status===503?'Chave de recuperação ainda não configurada no Worker.':'Chave inválida ou falha na recuperação.';
+      if(r.ok)chave.value='';
+    }catch{aviso.textContent='Erro de conexão. Tente novamente.';}
+    finally{botao.disabled=false;}
+  };
+}
+function iniciarModeracao(){
+  let token;
+  try {token=aparelhoDaSala();}catch{return;}
+  const abrir=$('#abrir-mod'), painel=$('#mod-painel'), aviso=$('#mod-aviso'), fila=$('#mod-fila');
+  const urls=new Set(); let trabalhando=false,pagina=0,ids=[],ativo=true;
+  const limpar=()=>{for(const url of urls)URL.revokeObjectURL(url);urls.clear();fila.replaceChildren();};
+  const api=(p,method='GET')=>pedir('/moderacao'+p+Q,{method,headers:{'x-aparelho':token},cache:'no-store'});
+  const verificar=async()=>{
+    const r=await pedir('/moderador'+Q,{headers:{'x-aparelho':token},cache:'no-store'});
+    if(!r.ok)return false;
+    const info=await r.json();return info.moderador===true;
+  };
+  const perda=()=>{ativo=false;abrir.hidden=true;limpar();aviso.textContent='A moderação desta sala foi liberada. Reabra o QR para tentar assumir.';};
+  async function carregar(){
+    if(trabalhando||!ativo)return;
+    trabalhando=true;aviso.textContent='Carregando fila…';limpar();
+    try{
+      const r=await api('/pendentes');
+      if(r.status===401){perda();return;}if(!r.ok)throw Error('fila');
+      ids=await r.json();if(!Array.isArray(ids))throw Error('fila');
+      pagina=Math.min(pagina,Math.max(0,Math.ceil(ids.length/6)-1));
+      const mostrar=ids.slice(pagina*6,pagina*6+6);
+      $('#mod-anterior').hidden=pagina===0;
+      $('#mod-proximas').hidden=(pagina+1)*6>=ids.length;
+      for(const id of mostrar){
+        if(!painel.open)break;
+        const base='/fotos/'+encodeURIComponent(id);
+        const r=await api(base);
+        if(r.status===401){perda();return;}if(!r.ok)continue;
+        const blob=await r.blob();if(!painel.open)break;
+        const fig=document.createElement('figure'), img=document.createElement('img'), linha=document.createElement('div');
+        const url=URL.createObjectURL(blob);urls.add(url);img.src=url;img.alt='Foto aguardando aprovação';linha.className='linha-mod';fig.append(img,linha);
+        for(const [texto,classe,path,method] of [['Aprovar','aprovar',base+'/aprovar','POST'],['Recusar','recusar',base,'DELETE']]){
+          const b=document.createElement('button');b.type='button';b.textContent=texto;b.className=classe;
+          b.onclick=async()=>{
+            if(trabalhando||!ativo)return;
+            trabalhando=true;linha.querySelectorAll('button').forEach(b=>b.disabled=true);
+            try{
+              const r=await api(path,method);
+              if(r.status===401){perda();return;}if(!r.ok&&r.status!==404)throw Error('ação');
+              URLsafe(url);fig.remove();ids=ids.filter(x=>x!==id);
+              aviso.textContent=texto==='Aprovar'?'Foto liberada para a TV.':'Foto recusada.';
+            }catch{aviso.textContent='Não foi possível concluir. Tente novamente.';}
+            finally{trabalhando=false;linha.querySelectorAll('button').forEach(b=>b.disabled=false);}
+            if(!fila.children.length&&ativo&&painel.open)carregar();
+          };linha.append(b);
+        }fila.append(fig);
+      }
+      aviso.textContent=ids.length?ids.length+' foto(s) aguardando aprovação.':'Nenhuma foto pendente.';
+    }catch{aviso.textContent='Não foi possível carregar a fila. Toque em Atualizar.';}
+    finally{trabalhando=false;}
+  }
+  function URLsafe(url){URL.revokeObjectURL(url);urls.delete(url);}
+  abrir.onclick=()=>{if(!painel.open)painel.showModal();pagina=0;carregar();};
+  $('#mod-fechar').onclick=()=>painel.close();
+  painel.addEventListener('close',limpar);
+  $('#mod-atualizar').onclick=()=>carregar();
+  $('#mod-anterior').onclick=()=>{if(!trabalhando&&pagina>0){pagina--;carregar();}};
+  $('#mod-proximas').onclick=()=>{if(!trabalhando&&(pagina+1)*6<ids.length){pagina++;carregar();}};
+  $('#mod-reset').onclick=async()=>{
+    if(trabalhando||!ativo||!confirm('Liberar função de moderador? A fila e o álbum serão mantidos.'))return;
+    trabalhando=true;
+    try{const r=await api('/reset','POST');if(r.status===401){perda();return;}if(!r.ok)throw Error('reset');perda();painel.close();$('#status').textContent='Moderação liberada. O próximo aparelho que abrir o QR assume.';}
+    catch{aviso.textContent='Falha ao liberar a moderação. Tente novamente.';}
+    finally{trabalhando=false;}
+  };
+  verificar().then(permitido=>{
+    if(permitido){abrir.hidden=false;$('#status').textContent='Você chegou primeiro! Pode moderar as fotos pelo painel.';}
+  }).catch(()=>{});
+}
 
 function celular() {
   $('#envio').hidden = false;
@@ -237,7 +366,8 @@ function celular() {
       ? 'No Safari, toque em Compartilhar e depois em "Adicionar à Tela de Início".'
       : 'No menu do navegador (três pontos), toque em "Adicionar à tela inicial" ou "Instalar app".';
   };
-  const botao = $('#envio>button:not(#instalar)'), status = $('#status');
+  const botao = $('#enviar-fotos'), status = $('#status');
+  iniciarModeracao();
   let fila = [], enviando = false;
   const previa = $('#previa'), urls = new Map(), inputs = [...document.querySelectorAll('#envio input')];
   const soltarPrevia = () => { for (const url of urls.values()) URL.revokeObjectURL(url); urls.clear(); };
@@ -257,7 +387,7 @@ function celular() {
       d.appendChild(remover); previa.appendChild(d);
     });
     botao.disabled = enviando || !fila.length;
-    botao.textContent = fila.length ? `Enviar ${fila.length} foto${fila.length > 1 ? 's' : ''} ao telão` : 'Enviar ao telão';
+    botao.textContent = fila.length ? `Enviar ${fila.length} foto${fila.length > 1 ? 's' : ''} para aprovação` : 'Enviar para aprovação';
     status.textContent = fila.length ? 'Confira suas fotos. Toque no × para remover uma imagem.' : '';
   }
   inputs.forEach(i => i.onchange = () => {
@@ -349,7 +479,8 @@ function celular() {
     let ultimo;
     for (let tentativa=1;tentativa<=3;tentativa++) {
       try {
-        const r=await pedir('/api/fotos'+Q,{method:'POST',headers:{'Content-Type':'image/jpeg'},body:blob},60000);
+        const form=new FormData(); form.append('foto',blob,'foto.jpg');
+        const r=await pedir('/upload'+Q,{method:'POST',body:form},60000);
         let dados={}; try { dados=await r.json(); } catch {}
         if (r.ok && (dados.ok || dados.repetida)) return dados;
         const erro=new Error(dados.erro || (r.ok?'Resposta inesperada do servidor.':'Falha HTTP '+r.status));
@@ -389,8 +520,8 @@ function celular() {
       fila=falhas.map(f=>f.arq).concat(fila);enviando=false;inputs.forEach(i=>i.disabled=false);listar();
       status.textContent='';
       const linha=(texto,classe)=>{const d=document.createElement('div');if(classe)d.className=classe;d.textContent=texto;status.appendChild(d);};
-      if(enviadas)linha(enviadas+' foto(s) enviadas para o telão!','ok');
-      if(repetidas)linha(repetidas+' foto(s) já estavam no álbum.','ok');
+      if(enviadas)linha(enviadas+' foto(s) enviadas! Aguarde a aprovação para aparecerem na TV.','ok');
+      if(repetidas)linha(repetidas+' foto(s) já estavam na fila ou no álbum.','ok');
       if(falhas.length){
         linha(falhas.length+' foto(s) não foram enviadas. Estão na fila para tentar novamente.');
         for(const f of falhas)linha(f.arq.name+': '+f.motivo);
