@@ -33,7 +33,7 @@ Display a clock and photo slideshow on your TV, invite trusted guests to upload 
 
 ## Quick start
 
-Requires Node.js 22+, npm and a Cloudflare account for hosting.
+Requires Node.js 22.22.2+ (LTS 22), 24.15+ (LTS 24) or 26+, npm and a Cloudflare account for hosting.
 
 ```bash
 git clone https://github.com/Zhz-Pixel/OpenCountdown.git

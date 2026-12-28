@@ -1,7 +1,7 @@
 # Guia de instalação
 
 ## Requisitos
-- Node.js 22 ou superior e npm.
+- Node.js 22.22.2, 24.15 ou superior compatível e npm.
 - Conta Cloudflare para publicação. Não é necessário VPS.
 - Navegador atualizado na TV e no celular. TVs mais antigas podem precisar do modo leve.
 
@@ -22,6 +22,10 @@ Abra o endereço exibido pelo Wrangler. Use imagens fictícias durante testes. O
 3. Rode `npx wrangler login` e `npm run dry-run`.
 4. Rode `npm run deploy` e abra a URL HTTPS informada pelo Wrangler.
 5. Abra o painel na TV com `?k=seu-evento`. Escaneie o QR em um celular e envie uma foto de teste.
+
+## Prévias de pull requests
+
+O bloco `previews` configura a mesma classe Fotos em um namespace isolado por prévia, sem reutilizar o álbum da produção. Não envie fotos reais nem segredos para prévias; as URLs são públicas salvo quando um controle de acesso é configurado.
 
 ## Checklist antes da festa
 
@@ -47,4 +51,4 @@ Abra o endereço exibido pelo Wrangler. Use imagens fictícias durante testes. O
 
 ## English
 
-Install Node.js 22+, run `npm ci`, `npm test` and `npm run dev`. Customize `public/config.js`, choose a unique Worker name, sign in with `npx wrangler login`, run `npm run dry-run` and deploy with `npm run deploy`. Open its HTTPS URL on the TV with a room code, scan the recurring QR with a phone, send a test image and rehearse using `?ensaio=1`. Use `?leve=1` on low-performance TVs. Room links are not authenticated; use only with trusted guests.
+Install Node.js 22.22.2+ (LTS 22), 24.15+ (LTS 24) or 26+, run `npm ci`, `npm test` and `npm run dev`. Customize `public/config.js`, choose a unique Worker name, sign in with `npx wrangler login`, run `npm run dry-run` and deploy with `npm run deploy`. Open its HTTPS URL on the TV with a room code, scan the recurring QR with a phone, send a test image and rehearse using `?ensaio=1`. Use `?leve=1` on low-performance TVs. Room links are not authenticated; use only with trusted guests.

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.3 — 2026-12-28
+- Configuração de prévias da Cloudflare com namespace Durable Object isolado e binding FOTOS separado.
+- Atualização das dependências de teste para corrigir o alerta de segurança do parse5.
+- Capturas reais da apresentação e da celebração nos READMEs PT-BR e EN.
+
 ## 1.0.2 — 2026-12-28
 - Renderização adaptativa e limitada a 20 quadros/s no fundo animado, 10 no modo leve; telas estáticas não redesenham continuamente.
 - Pausa de animação, relógio e apresentação em aba oculta; retomada alinhada ao horário real.
