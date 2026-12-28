@@ -67,3 +67,7 @@ QR rendering is local; HEIC conversion can require an external CDN library, and 
 ## Contributing and license
 
 Run `npm test` and `npm run dry-run` before proposing changes. Keep root preview copies and `public/` in sync. See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), [CHANGELOG.md](CHANGELOG.md), [MIT license](LICENSE) and [third-party notices](THIRD_PARTY_NOTICES.md).
+
+## Support the project
+
+OpenCountdown is free and open source. Optional contributions can help support development via [LivePix](https://livepix.gg/ciadasec). No payment is required to use the project.
