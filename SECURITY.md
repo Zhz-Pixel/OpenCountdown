@@ -2,7 +2,7 @@
 
 ## Escopo atual
 
-O OpenCountdown foi projetado para experiências de eventos com convidados de confiança. A chave de sala separa álbuns, mas não autentica usuários. O primeiro aparelho com o QR assume a função de moderador. O token aleatório é armazenado em hash no Durable Object; fotos pendentes não são públicas. Ainda assim, não use o aplicativo para fotos confidenciais ou uploads de desconhecidos. Configure um segredo de recuperação forte fora do código e faça o anfitrião assumir a moderação antes de compartilhar o QR.
+O OpenCountdown foi projetado para experiências de eventos com convidados de confiança. A chave de sala separa álbuns, mas não autentica usuários. O primeiro aparelho com o QR assume a função de moderador. O token aleatório é armazenado em hash no Durable Object; fotos pendentes não são públicas. O modo manual é padrão; ativar aprovação automática publica novos envios válidos sem revisão. Use somente com convidados de confiança. Liberar ou redefinir o moderador desativa a aprovação automática. Ainda assim, não use o aplicativo para fotos confidenciais ou uploads de desconhecidos. Configure um segredo de recuperação forte fora do código e faça o anfitrião assumir a moderação antes de compartilhar o QR.
 
 ## Relatando uma vulnerabilidade
 
