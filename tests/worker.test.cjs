@@ -50,7 +50,7 @@ test('legacy raw endpoint also queues; duplicate pending and approved are idempo
 test('moderation routes deny strangers, absent or malformed identity',async()=>{
  const {obj}=create();await claim(obj,a);await obj.fetch(raw(jpeg));
  for(const token of [b,undefined,'short']){
-   for(const [path,method] of [['/moderacao/pendentes','GET'],['/moderacao/fotos/1','GET'],['/moderacao/fotos/1/aprovar','POST'],['/moderacao/fotos/1','DELETE'],['/moderacao/reset','POST']]){
+   for(const [path,method] of [['/moderacao/pendentes','GET'],['/moderacao/fotos/1','GET'],['/moderacao/fotos/1/aprovar','POST'],['/moderacao/fotos/1','DELETE'],['/moderacao/reset','POST'],['/moderacao/modo','GET'],['/moderacao/modo/automatico','POST'],['/moderacao/modo/manual','POST']]){
     assert.equal((await obj.fetch(req(path,method,token))).status,401);
    }
  }
@@ -121,4 +121,66 @@ test('routing isolates every moderation room and passes compatible paths into DO
  await worker.fetch(req('/api/fotos?k=one','POST',undefined,jpeg,{'Content-Type':'image/jpeg'}),env);
  assert.deepEqual(await (await worker.fetch(req('/moderacao/pendentes?k=two','GET',b),env)).json(),[]);
  assert.deepEqual(names,['open-countdown:one','open-countdown:two','open-countdown:one','open-countdown:two']);
+});
+
+const setMode=(obj,mode,token=a)=>obj.fetch(req('/moderacao/modo/'+mode,'POST',token));
+test('optional automatic mode only affects new uploads, sends live update and is persisted',async()=>{
+ const {obj,messages,store}=create();await claim(obj,a);
+ assert.deepEqual(await json(obj,'/moderacao/modo',a),{automatico:false});
+ assert.equal((await obj.fetch(multipart(jpeg))).status,200);
+ let res=await setMode(obj,'automatico');assert.deepEqual(await res.json(),{automatico:true});
+ const reopened=new Fotos(obj.state);
+ assert.deepEqual(await json(reopened,'/moderacao/modo',a),{automatico:true});
+ assert.deepEqual(await json(reopened,'/moderacao/pendentes',a),['1']);
+ assert.deepEqual(await json(reopened,'/api/fotos'),[]);
+ assert.equal((await read(reopened,'/api/foto/1')).status,404);
+ res=await reopened.fetch(multipart(jpeg2));assert.deepEqual(await res.json(),{ok:true,id:2,pendente:false});
+ assert.deepEqual(await json(reopened,'/api/fotos'),[2]);
+ assert.deepEqual(await json(reopened,'/moderacao/pendentes',a),['1']);
+ assert.equal((await read(reopened,'/api/foto/2')).status,200);
+ assert.deepEqual(new Uint8Array(await (await read(reopened,'/api/foto/2')).arrayBuffer()),jpeg2);
+ assert.equal(store.has('pending:2'),false);
+ assert.deepEqual(messages,[[2]]);
+ res=await reopened.fetch(raw(jpeg2));assert.deepEqual(await res.json(),{ok:true,repetida:true,id:2,pendente:false});
+ res=await reopened.fetch(raw(jpeg));assert.deepEqual(await res.json(),{ok:true,repetida:true,id:1,pendente:true});
+ assert.deepEqual(messages,[[2]]);
+ const jpeg3=new Uint8Array([255,216,9,8,255,217]);
+ res=await setMode(reopened,'manual');assert.deepEqual(await res.json(),{automatico:false});
+ res=await reopened.fetch(raw(jpeg3));assert.equal((await res.json()).pendente,true);
+ assert.deepEqual(await json(reopened,'/moderacao/pendentes',a),['1','3']);
+ assert.deepEqual(messages,[[2]]);
+});
+test('both reset methods restore manual approval and preserve pending and approved photos',async()=>{
+ for(const viaAdmin of [false,true]){
+  const {obj}=create({MODERATOR_RESET_TOKEN:reset});await claim(obj,a);
+  await obj.fetch(raw(jpeg));await setMode(obj,'automatico');
+  assert.equal((await (await obj.fetch(raw(jpeg2))).json()).pendente,false);
+  const res=viaAdmin?await obj.fetch(req('/admin/moderador/reset','POST',b,undefined,{Authorization:'Bearer '+reset})):await obj.fetch(req('/moderacao/reset','POST',a));
+  assert.equal(res.status,200);assert.equal((await read(obj,'/moderacao/modo',a)).status,401);
+  assert.equal((await setMode(obj,'automatico',a)).status,401);
+  await claim(obj,b);assert.deepEqual(await json(obj,'/moderacao/modo',b),{automatico:false});
+  assert.deepEqual(await json(obj,'/api/fotos'),[2]);assert.deepEqual(await json(obj,'/moderacao/pendentes',b),['1']);
+  const jpeg3=new Uint8Array([255,216,11,12,255,217]);
+  assert.equal((await (await obj.fetch(raw(jpeg3))).json()).pendente,true);
+ }
+});
+test('automatic mode still validates images and respects combined album cap',async()=>{
+ const {obj,store,messages}=create();await claim(obj,a);await setMode(obj,'automatico');
+ assert.equal((await obj.fetch(raw(jpeg,'text/plain'))).status,415);
+ assert.equal((await obj.fetch(raw(new Uint8Array([1,2])))).status,400);
+ store.set('ids',Array.from({length:199},(_,i)=>i+1));store.set('pending:ids',[200]);
+ assert.equal((await obj.fetch(raw(jpeg))).status,507);assert.deepEqual(messages,[]);
+ assert.deepEqual(await json(obj,'/moderacao/pendentes',a),['200']);
+});
+test('automatic mode is isolated by room',async()=>{
+ const rooms=new Map();
+ const env={FOTOS:{idFromName:n=>n,get:n=>{if(!rooms.has(n))rooms.set(n,create().obj);return rooms.get(n)}}};
+ await worker.fetch(req('/moderador?k=one','GET',a),env);
+ await worker.fetch(req('/moderador?k=two','GET',b),env);
+ await worker.fetch(req('/moderacao/modo/automatico?k=one','POST',a),env);
+ const r1=await worker.fetch(req('/api/fotos?k=one','POST',undefined,jpeg,{'Content-Type':'image/jpeg'}),env);
+ const r2=await worker.fetch(req('/api/fotos?k=two','POST',undefined,jpeg,{'Content-Type':'image/jpeg'}),env);
+ assert.equal((await r1.json()).pendente,false);assert.equal((await r2.json()).pendente,true);
+ assert.deepEqual(await (await worker.fetch(req('/api/fotos?k=one'),env)).json(),[1]);
+ assert.deepEqual(await (await worker.fetch(req('/api/fotos?k=two'),env)).json(),[]);
 });

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.0 — 2026-12-29
+- Aprovação automática opcional por sala, controlada exclusivamente pelo moderador; modo manual continua sendo o padrão.
+- Novos envios válidos entram imediatamente no álbum quando ativada, com atualização ao vivo e deduplicação preservadas.
+- Pendências existentes não são aprovadas em massa; desativar ou zerar a moderação restaura o modo manual sem apagar fotos.
+- Mensagens de envio distinguem fotos aprovadas e pendentes; testes e documentação PT/EN atualizados.
+
 ## 1.1.0 — 2026-12-28
 - Moderação de fotos por sala, com eleição transacional do primeiro aparelho no Durable Object.
 - Upload multipart e compatibilidade com JPEG bruto: todas as novas fotos ficam pendentes; a TV recebe somente aprovadas.
