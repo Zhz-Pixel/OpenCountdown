@@ -34,7 +34,8 @@ O bloco `previews` configura a mesma classe Fotos em um namespace isolado por pr
 - [ ] QR abre a mesma sala no celular e volta a aparecer durante os slides.
 - [ ] O primeiro celular é moderador e o segundo não consegue acessar a fila.
 - [ ] Uma foto fictícia não aparece antes da aprovação; depois aparece na TV.
-- [ ] Recusar uma foto impede sua publicação; reset troca apenas o moderador.
+- [ ] Recusar uma foto impede sua publicação; reset libera o moderador, volta ao modo manual e preserva as fotos.
+- [ ] Se desejar, ative **Aprovação automática** pelo painel do moderador e teste um envio fictício. Novos envios válidos vão direto para a TV; pendências antigas ficam na fila. Volte ao modo manual se necessário.
 - [ ] Teste JPEG, PNG e HEIC/HEIF se os convidados utilizarem iPhone.
 - [ ] Confira cotas da conta Cloudflare e use somente links compartilhados com convidados de confiança.
 - [ ] Reabra o painel sem `ensaio=1` antes da celebração real.
