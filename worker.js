@@ -121,7 +121,7 @@ export class Fotos {
       const [a,b] = await Promise.all([hashText(candidate.slice(7)),hashText(configured)]);
       let diff=0; for (let i=0;i<a.length;i++) diff |= a.charCodeAt(i)^b.charCodeAt(i);
       if (diff) return unauthorized();
-      await this.storage.transaction(async txn=>{ await txn.delete('moderator'); });
+      await this.storage.transaction(async txn=>{ await txn.delete('moderator'); await txn.delete('autoApprove'); });
       return json({ok:true});
     }
     if (path.startsWith('/moderacao/')) return this.moderate(request, path, method);
@@ -147,11 +147,19 @@ export class Fotos {
       const previous = (await txn.get('nextPhotoId')) || Math.max(0,...approved,...pending);
       const id = previous + 1;
       await txn.put('nextPhotoId', id);
-      await txn.put(`pending:${id}`, {bytes:bytes.buffer,hash,createdAt:Date.now()});
+      const automatico = (await txn.get('autoApprove')) === true;
+      const foto = {bytes:bytes.buffer,hash,createdAt:Date.now()};
       await txn.put(`hash:${hash}`, id);
-      await txn.put('pending:ids', [...pending,id]);
-      return {ok:true,id,pendente:true};
+      if (automatico) {
+        await txn.put(`foto:${id}`, foto);
+        await txn.put('ids', [...approved,id]);
+      } else {
+        await txn.put(`pending:${id}`, foto);
+        await txn.put('pending:ids', [...pending,id]);
+      }
+      return {ok:true,id,pendente:!automatico};
     });
+    if (result.ok && !result.repetida && !result.pendente) await this.broadcast();
     return json(result,result.ok?200:507);
   }
 
@@ -164,7 +172,20 @@ export class Fotos {
       if ((await txn.get('moderator')) !== token) return {status:401};
       if (path==='/moderacao/reset' && method==='POST') {
         await txn.delete('moderator');
+        await txn.delete('autoApprove');
         return {status:200,body:{ok:true}};
+      }
+      if (path==='/moderacao/modo' && method==='GET') {
+        return {status:200,body:{automatico:(await txn.get('autoApprove'))===true}};
+      }
+      if (method==='POST' && (path==='/moderacao/modo/automatico' || path==='/moderacao/modo/manual')) {
+        const automatico=path.endsWith('/automatico');
+        const atual=(await txn.get('autoApprove'))===true;
+        if (automatico!==atual) {
+          if (automatico) await txn.put('autoApprove',true);
+          else await txn.delete('autoApprove');
+        }
+        return {status:200,body:{automatico}};
       }
       const pending=(await txn.get('pending:ids'))||[];
       if(path==='/moderacao/pendentes' && method==='GET') return {status:200,body:pending.map(String)};
@@ -191,11 +212,13 @@ export class Fotos {
     });
     if(result.status===401) return unauthorized();
     if(result.foto) return imageResponse(result.foto,true);
-    if(result.broadcast) {
-      const message=JSON.stringify(await this.ids());
-      for(const socket of this.state.getWebSockets()) { try { socket.send(message); } catch {} }
-    }
+    if(result.broadcast) await this.broadcast();
     return json(result.body||{erro:'Foto ou rota não encontrada.'},result.status);
+  }
+
+  async broadcast() {
+    const message=JSON.stringify(await this.ids());
+    for(const socket of this.state.getWebSockets()) { try { socket.send(message); } catch {} }
   }
 
   webSocketMessage() {}
