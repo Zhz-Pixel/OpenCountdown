@@ -6,7 +6,7 @@
 
 **A shared New Year's Eve countdown, photo gallery and midnight celebration for your TV.**
 
-[![Source version](https://img.shields.io/badge/version-1.1.0-D4AF37)](CHANGELOG.md)
+[![Source version](https://img.shields.io/badge/version-1.2.0-D4AF37)](CHANGELOG.md)
 [![License MIT](https://img.shields.io/badge/license-MIT-2f9e66)](LICENSE)
 [![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers-F38020?logo=cloudflare&logoColor=white)](https://workers.cloudflare.com/)
 
@@ -14,7 +14,7 @@
 
 </div>
 
-Turn your Smart TV into a New Year's Eve experience. Guests scan a recurring QR code and share photos from their phones; the host approves them before they reach the screen. At midnight, a ten-second countdown gives way to a visual fireworks celebration, then returns to the slideshow.
+Turn your Smart TV into a New Year's Eve experience. Guests scan a recurring QR code and share photos from their phones; the host can approve them manually (default) or enable automatic approval of new uploads. At midnight, a ten-second countdown gives way to a visual fireworks celebration, then returns to the slideshow.
 
 No mobile app installation, VPS, or computer that must remain running after deployment.
 
@@ -23,7 +23,7 @@ No mobile app installation, VPS, or computer that must remain running after depl
 | Timezone-aware clock and countdown | Recurring QR and multi-photo upload |
 | Uncropped photos and transitions | Progress indicators and retries |
 | Lightweight mode and rehearsal | JPEG, PNG and supported HEIC/HEIF conversion |
-| Live WebSocket updates with HTTP fallback | Moderation and protected recovery |
+| Live WebSocket updates with HTTP fallback | Manual or automatic moderation and protected recovery |
 
 ## Real screenshots
 
@@ -72,7 +72,7 @@ Use the published HTTPS URL for guests: localhost is not reachable from separate
 
 ## Photo moderation
 
-The first browser that opens a room's upload page takes the moderator role. New uploads remain pending. Only approved photos are displayed on the TV.
+The first browser that opens a room's upload page takes the moderator role. By default, new uploads remain pending. Only manually or automatically approved photos are displayed on the TV.
 
 **Host workflow**
 
@@ -81,7 +81,9 @@ The first browser that opens a room's upload page takes the moderator role. New 
 3. Press **Atualizar fila** (Refresh queue).
 4. Use **Aprovar** (Approve) or **Recusar** (Reject); navigate through pages for more photos.
 
-**Guest workflow:** choose images and tap **Enviar para aprovação** (Send for approval). Failed images can be retried. The TV only receives images after approval.
+**Optional automatic approval:** in the moderator panel, select **Ativar aprovação automática** (Enable automatic approval) and confirm. New valid uploads immediately enter the TV gallery; existing pending images remain in the queue. Select **Voltar para manual** (Return to manual) to disable it. The setting is saved per room, resets to manual when the moderator is released or reset, and should only be used with trusted guests.
+
+**Guest workflow:** choose images and tap **Enviar fotos** (Send photos). Failed images can be retried. In manual mode, wait for approval; in automatic mode, valid uploads are approved immediately.
 
 The role belongs to a random browser token, not a verified identity. Clearing browser data or switching browsers may lose access. To hand over the role, the current moderator can press **Liberar moderação** (Release moderation) and confirm. The next browser opening the same room's upload page claims it.
 
@@ -116,7 +118,7 @@ Replace the example domain with the real Worker URL and retain the exact same ro
 2. Press **Zerar moderador** (Reset moderator) and confirm.
 3. Have the intended host scan the same room's QR again before anyone else.
 
-The reset revokes the existing moderator, keeps the approved album **and pending queue**, and allows the next browser opening the room's upload page to claim moderation. Opening the admin panel does not itself claim the moderator role.
+The reset revokes the existing moderator, keeps the approved album **and pending queue**, restores manual approval, and allows the next browser opening the room's upload page to claim moderation. Opening the admin panel does not itself claim the moderator role.
 
 If the panel reports that the recovery key is not configured, check the Worker secret. If the key is invalid, check the supplied value and the Worker URL.
 
@@ -179,7 +181,7 @@ See the [full API contract](README.md#contrato-da-api) for routes, authorization
 
 ## Privacy and safety
 
-**Room codes are not authentication.** Anyone with a room link can upload pending images and view approved images. The first browser opening the upload page can claim the role. Moderation is not a substitute for access control, identity verification or a retention policy; photos do not automatically expire.
+**Room codes are not authentication.** Anyone with a room link can upload images and view approved images. In automatic mode, new valid uploads are published without review. The first browser opening the upload page can claim the role. Moderation is not a substitute for access control, identity verification or a retention policy; photos do not automatically expire.
 
 Use trusted guests only, have the host claim the role before sharing the QR, use a hard-to-guess room code and keep personal room links private. Do not upload confidential images. Never include credentials, private photos or room links in public issues. See [SECURITY.md](SECURITY.md).
 
