@@ -198,6 +198,11 @@ body.tv{background:radial-gradient(ellipse at 50% 38%,#252525 0%,#111 44%,var(--
 #mod-painel .aprovar{background:#18553a;border-color:#3a9562}
 #mod-painel .recusar{background:#662737;border-color:#b65b6a}
 #mod-painel .linha-mod{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+#mod-config{border:1px solid #6a5736;background:#19160f;border-radius:14px;padding:12px;margin:12px 0;text-align:left}
+#mod-config strong{display:block;color:#f3d588}
+#mod-config p{font-size:.88rem;color:#ded6c7;margin:6px 0}
+#mod-config button{width:100%;margin:6px 0 0}
+#mod-config button[aria-pressed="true"]{background:#6d4820;border-color:#f3d588}
 #mod-aviso,#admin-status{font-size:.95rem;color:#f3d588;min-height:1.4em;margin:8px 0}
 #admin-painel{margin:22px auto}#admin-painel input{display:block;width:100%;border:1px solid #887642;border-radius:12px;background:#090909;padding:12px;color:#fff;font:1rem system-ui,sans-serif;margin:12px 0}
 #envio #abrir-mod{position:static;background:transparent;color:#f3d588;border:1px solid #887642}
@@ -206,11 +211,11 @@ body.tv{background:radial-gradient(ellipse at 50% 38%,#252525 0%,#111 44%,var(--
 
 <main id="envio" hidden>
 <h1>OpenCountdown</h1>
-<div>Faça parte da virada! Envie suas fotos para aprovação antes do telão.</div>
+<div>Faça parte da virada! Envie suas fotos para o telão. Elas podem passar pela aprovação do anfitrião.</div>
 <label><svg class="lucide lucide-images" xmlns="http://www.w3.org/2000/svg" width="1.2em" height="1.2em" style="vertical-align:-.2em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M18 22H4a2 2 0 0 1-2-2V6" /> <path d="m22 13-1.296-1.296a2.41 2.41 0 0 0-3.408 0L11 18" /> <circle cx="12" cy="8" r="2" /> <rect width="16" height="16" x="6" y="2" rx="2" /> </svg> Escolher fotos<input type="file" accept="image/*,.heic,.heif" multiple></label>
 <label><svg class="lucide lucide-camera" xmlns="http://www.w3.org/2000/svg" width="1.2em" height="1.2em" style="vertical-align:-.2em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" /> <circle cx="12" cy="13" r="3" /> </svg> Tirar uma foto<input type="file" accept="image/*" capture="environment"></label>
 <div id="previa"></div>
-<button id="enviar-fotos" disabled>Enviar para aprovação</button>
+<button id="enviar-fotos" disabled>Enviar fotos</button>
 <div id="status" role="status"></div>
 <button id="abrir-mod" type="button" hidden>Moderação de fotos</button>
 <button id="instalar" type="button">Instalar no celular</button>
@@ -218,6 +223,11 @@ body.tv{background:radial-gradient(ellipse at 50% 38%,#252525 0%,#111 44%,var(--
 </main>
 <dialog id="mod-painel" aria-label="Moderação de fotos">
 <h2>Moderação de fotos</h2>
+<section id="mod-config" aria-label="Modo de aprovação">
+<strong id="mod-modo" role="status">Carregando modo de aprovação…</strong>
+<p id="mod-modo-info">Novas fotos aguardam aprovação no modo manual.</p>
+<button id="mod-alternar" type="button" aria-pressed="false" disabled>Alterar modo de aprovação</button>
+</section>
 <div class="linha-mod"><button id="mod-atualizar" type="button">Atualizar fila</button><button id="mod-fechar" type="button">Fechar</button></div>
 <div id="mod-aviso" role="status"></div><div id="mod-fila"></div>
 <div class="linha-mod"><button id="mod-anterior" type="button" hidden>Anterior</button><button id="mod-proximas" type="button" hidden>Próximas</button></div>
@@ -225,7 +235,7 @@ body.tv{background:radial-gradient(ellipse at 50% 38%,#252525 0%,#111 44%,var(--
 </dialog>
 <main id="admin-painel" hidden>
 <h2>Recuperação do moderador</h2>
-<div>Use a chave de recuperação configurada no Worker para liberar a moderação desta sala. Fotos e pendências serão mantidas.</div>
+<div>Use a chave de recuperação configurada no Worker para liberar a moderação desta sala. Fotos e pendências serão mantidas e a aprovação voltará ao modo manual.</div>
 <label for="admin-chave">Chave de recuperação</label><input id="admin-chave" type="password" autocomplete="off" maxlength="256">
 <button id="admin-reset" type="button">Zerar moderador</button>
 <div id="admin-status" role="status"></div>
@@ -287,7 +297,8 @@ function iniciarModeracao(){
   let token;
   try {token=aparelhoDaSala();}catch{return;}
   const abrir=$('#abrir-mod'), painel=$('#mod-painel'), aviso=$('#mod-aviso'), fila=$('#mod-fila');
-  const urls=new Set(); let trabalhando=false,pagina=0,ids=[],ativo=true;
+  const alternar=$('#mod-alternar'), modo=$('#mod-modo'), infoModo=$('#mod-modo-info');
+  const urls=new Set(); let trabalhando=false,pagina=0,ids=[],ativo=true,automatico=null;
   const limpar=()=>{for(const url of urls)URL.revokeObjectURL(url);urls.clear();fila.replaceChildren();};
   const api=(p,method='GET')=>pedir('/moderacao'+p+Q,{method,headers:{'x-aparelho':token},cache:'no-store'});
   const verificar=async()=>{
@@ -295,11 +306,38 @@ function iniciarModeracao(){
     if(!r.ok)return false;
     const info=await r.json();return info.moderador===true;
   };
-  const perda=()=>{ativo=false;abrir.hidden=true;limpar();aviso.textContent='A moderação desta sala foi liberada. Reabra o QR para tentar assumir.';};
+  function exibirModo(valor){
+    automatico=typeof valor==='boolean'?valor:null;
+    const conhecido=automatico!==null;
+    alternar.disabled=!conhecido||trabalhando||!ativo;
+    alternar.setAttribute('aria-pressed',String(automatico===true));
+    modo.textContent=!conhecido?'Modo de aprovação indisponível':automatico?'Aprovação automática':'Aprovação manual';
+    infoModo.textContent=!conhecido?'Atualize a fila para consultar o modo atual.':automatico?'Novas fotos vão direto para a TV. A fila anterior continua pendente.':'Novas fotos aguardam a sua aprovação.';
+    alternar.textContent=!conhecido?'Alterar modo de aprovação':automatico?'Voltar para manual':'Ativar aprovação automática';
+  }
+  const perda=()=>{ativo=false;abrir.hidden=true;exibirModo(null);limpar();aviso.textContent='A moderação desta sala foi liberada. Reabra o QR para tentar assumir.';};
+  alternar.onclick=async()=>{
+    if(trabalhando||!ativo||automatico===null)return;
+    const alvo=!automatico;
+    if(alvo&&!confirm('Ativar aprovação automática nesta sala? Novas fotos poderão aparecer na TV sem revisão. Use apenas com convidados de confiança. As pendentes continuam na fila.'))return;
+    trabalhando=true;alternar.disabled=true;
+    try{
+      const r=await api('/modo/'+(alvo?'automatico':'manual'),'POST');
+      if(r.status===401){perda();return;}if(!r.ok)throw Error('modo');
+      const dados=await r.json();if(typeof dados.automatico!=='boolean')throw Error('modo');
+      exibirModo(dados.automatico);
+      aviso.textContent=dados.automatico?'Aprovação automática ativada para novos envios.':'Aprovação manual ativada.';
+    }catch{exibirModo(null);aviso.textContent='Não foi possível confirmar a alteração. Atualize a fila.';}
+    finally{trabalhando=false;alternar.disabled=!ativo||automatico===null;}
+  };
   async function carregar(){
     if(trabalhando||!ativo)return;
-    trabalhando=true;aviso.textContent='Carregando fila…';limpar();
+    trabalhando=true;alternar.disabled=true;aviso.textContent='Carregando fila…';limpar();
     try{
+      const m=await api('/modo');
+      if(m.status===401){perda();return;}
+      if(!m.ok)throw Error('modo');
+      const dados=await m.json();exibirModo(dados.automatico);
       const r=await api('/pendentes');
       if(r.status===401){perda();return;}if(!r.ok)throw Error('fila');
       ids=await r.json();if(!Array.isArray(ids))throw Error('fila');
@@ -332,18 +370,18 @@ function iniciarModeracao(){
         }fila.append(fig);
       }
       aviso.textContent=ids.length?ids.length+' foto(s) aguardando aprovação.':'Nenhuma foto pendente.';
-    }catch{aviso.textContent='Não foi possível carregar a fila. Toque em Atualizar.';}
-    finally{trabalhando=false;}
+    }catch{exibirModo(null);aviso.textContent='Não foi possível carregar a fila. Toque em Atualizar.';}
+    finally{trabalhando=false;alternar.disabled=!ativo||automatico===null;}
   }
   function URLsafe(url){URL.revokeObjectURL(url);urls.delete(url);}
-  abrir.onclick=()=>{if(!painel.open)painel.showModal();pagina=0;carregar();};
+  abrir.onclick=()=>{if(!painel.open)painel.showModal();pagina=0;exibirModo(null);carregar();};
   $('#mod-fechar').onclick=()=>painel.close();
   painel.addEventListener('close',limpar);
   $('#mod-atualizar').onclick=()=>carregar();
   $('#mod-anterior').onclick=()=>{if(!trabalhando&&pagina>0){pagina--;carregar();}};
   $('#mod-proximas').onclick=()=>{if(!trabalhando&&(pagina+1)*6<ids.length){pagina++;carregar();}};
   $('#mod-reset').onclick=async()=>{
-    if(trabalhando||!ativo||!confirm('Liberar função de moderador? A fila e o álbum serão mantidos.'))return;
+    if(trabalhando||!ativo||!confirm('Liberar função de moderador? A fila e o álbum serão mantidos. A aprovação voltará ao modo manual.'))return;
     trabalhando=true;
     try{const r=await api('/reset','POST');if(r.status===401){perda();return;}if(!r.ok)throw Error('reset');perda();painel.close();$('#status').textContent='Moderação liberada. O próximo aparelho que abrir o QR assume.';}
     catch{aviso.textContent='Falha ao liberar a moderação. Tente novamente.';}
@@ -387,7 +425,7 @@ function celular() {
       d.appendChild(remover); previa.appendChild(d);
     });
     botao.disabled = enviando || !fila.length;
-    botao.textContent = fila.length ? `Enviar ${fila.length} foto${fila.length > 1 ? 's' : ''} para aprovação` : 'Enviar para aprovação';
+    botao.textContent = fila.length ? `Enviar ${fila.length} foto${fila.length > 1 ? 's' : ''}` : 'Enviar fotos';
     status.textContent = fila.length ? 'Confira suas fotos. Toque no × para remover uma imagem.' : '';
   }
   inputs.forEach(i => i.onchange = () => {
@@ -499,7 +537,7 @@ function celular() {
   botao.onclick = async () => {
     if (enviando || !fila.length) return;
     enviando=true;botao.disabled=true;inputs.forEach(i=>i.disabled=true);
-    const lote=fila.slice(), falhas=[];let repetidas=0,enviadas=0;
+    const lote=fila.slice(), falhas=[];let repetidas=0,pendentes=0,aprovadas=0;
     fila=[];previa.innerHTML='';soltarPrevia();
     try {
       for (let i=0;i<lote.length;i++) {
@@ -509,7 +547,7 @@ function celular() {
           const blob=await comprimir(arq);
           status.textContent=progresso+' · Enviando…';
           const dados=await enviarFoto(blob,(motivo,t)=>{status.textContent=progresso+' · '+motivo+' Tentativa '+t+'/3…';});
-          if (dados.repetida) repetidas++; else enviadas++;
+          if (dados.repetida) repetidas++; else if(dados.pendente===false) aprovadas++; else pendentes++;
         } catch(e) {
           const motivo=e instanceof Error?e.message:'Falha desconhecida.';
           falhas.push({arq,motivo});
@@ -520,7 +558,8 @@ function celular() {
       fila=falhas.map(f=>f.arq).concat(fila);enviando=false;inputs.forEach(i=>i.disabled=false);listar();
       status.textContent='';
       const linha=(texto,classe)=>{const d=document.createElement('div');if(classe)d.className=classe;d.textContent=texto;status.appendChild(d);};
-      if(enviadas)linha(enviadas+' foto(s) enviadas! Aguarde a aprovação para aparecerem na TV.','ok');
+      if(aprovadas)linha(aprovadas+' foto(s) enviadas para a TV!','ok');
+      if(pendentes)linha(pendentes+' foto(s) enviadas! Aguarde a aprovação para aparecerem na TV.','ok');
       if(repetidas)linha(repetidas+' foto(s) já estavam na fila ou no álbum.','ok');
       if(falhas.length){
         linha(falhas.length+' foto(s) não foram enviadas. Estão na fila para tentar novamente.');
