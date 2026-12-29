@@ -6,7 +6,7 @@
 
 **A contagem regressiva que reúne todo mundo na frente da TV.**
 
-[![Versão do código](https://img.shields.io/badge/version-1.1.0-D4AF37)](CHANGELOG.md)
+[![Versão do código](https://img.shields.io/badge/version-1.2.0-D4AF37)](CHANGELOG.md)
 [![Licença MIT](https://img.shields.io/badge/license-MIT-2f9e66)](LICENSE)
 [![Node.js](https://img.shields.io/badge/Node.js-22.22.2%2B-339933?logo=nodedotjs&logoColor=white)](https://nodejs.org/)
 [![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers-F38020?logo=cloudflare&logoColor=white)](https://workers.cloudflare.com/)
@@ -19,7 +19,7 @@
 
 Uma experiência de Réveillon, de código aberto, para rodar na Smart TV: relógio, contagem regressiva, fotos enviadas pelos convidados e uma celebração com fogos visuais à meia-noite.
 
-Cada convidado participa pelo navegador do celular, escaneando um QR Code que reaparece durante a apresentação. O anfitrião decide quais fotos entram na galeria. Sem aplicativo nos celulares, sem VPS e sem necessidade de manter um computador ligado depois do deploy.
+Cada convidado participa pelo navegador do celular, escaneando um QR Code que reaparece durante a apresentação. O anfitrião escolhe aprovação manual (padrão) ou automática para novos envios. Sem aplicativo nos celulares, sem VPS e sem necessidade de manter um computador ligado depois do deploy.
 
 ### Destaques
 
@@ -28,7 +28,7 @@ Cada convidado participa pelo navegador do celular, escaneando um QR Code que re
 | Relógio e contagem regressiva sincronizados com o fuso escolhido | QR Code recorrente e upload sem instalação |
 | Galeria em tela cheia, fotos sem cortes e transições | Seleção de várias imagens, progresso e reenvio |
 | Dez segundos finais e celebração de 30 segundos | JPG, PNG e HEIC/HEIF com conversão compatível |
-| Modo leve para TVs com menos desempenho | Moderação, aprovação e recusa de fotos |
+| Modo leve para TVs com menos desempenho | Moderação manual ou automática, aprovação e recusa |
 | Atualização ao vivo por WebSocket, com alternativa HTTP | Recuperação protegida da função de moderador |
 
 ## Veja na prática
@@ -45,8 +45,8 @@ Cada convidado participa pelo navegador do celular, escaneando um QR Code que re
 
 1. O anfitrião abre a apresentação na TV e escaneia o QR primeiro.
 2. Os convidados acessam a mesma sala e escolhem suas fotos no celular.
-3. Cada foto nova fica **pendente** até ser moderada.
-4. O anfitrião aprova ou recusa. Somente as aprovadas entram na galeria da TV.
+3. No modo manual, cada foto nova fica **pendente** até ser moderada; no automático, novos envios válidos entram direto no álbum.
+4. O anfitrião aprova ou recusa as pendentes. Somente fotos aprovadas manual ou automaticamente entram na galeria da TV.
 5. À meia-noite, a celebração assume a tela; depois, a apresentação continua.
 
 ## Comece em 3 passos
@@ -100,9 +100,13 @@ A primeira sessão de celular que abre a página de upload de uma sala assume a 
 
 A identidade é vinculada a um token aleatório armazenado no navegador, não a uma conta ou à identidade física da pessoa. Use o mesmo navegador; limpar os dados do site ou trocar de aparelho pode causar perda de acesso à moderação.
 
+### Aprovação automática (opcional)
+
+No celular moderador, abra **Moderação de fotos** e toque em **Ativar aprovação automática**. Confirme o aviso. Novas fotos válidas passam direto para a TV, sem revisão; as fotos que já estavam pendentes continuam na fila. Para desligar, toque em **Voltar para manual**. O modo é salvo por sala e volta a manual quando a moderação é liberada ou zerada. Use o modo automático somente com convidados de confiança.
+
 ### Para os convidados
 
-Escaneie o QR, escolha suas fotos e toque em **Enviar para aprovação**. Aguarde o anfitrião aprovar. Se um envio falhar, o site informa a falha e mantém a possibilidade de nova tentativa.
+Escaneie o QR, escolha suas fotos e toque em **Enviar fotos**. Se o modo estiver manual, aguarde o anfitrião aprovar; no automático, o envio válido aparece na TV. Se um envio falhar, o site informa a falha e mantém a possibilidade de nova tentativa.
 
 ### Transferir a moderação
 
@@ -150,6 +154,7 @@ Substitua o domínio de exemplo pela URL real do seu Worker.
 | Fotos já aprovadas | Continuam no álbum |
 | Fotos pendentes | Continuam na fila |
 | Próximo navegador que abrir o QR | Assume a moderação |
+| Modo de aprovação | Volta ao manual |
 
 O painel administrativo **não** assume a função por si só. Se aparecer “Chave de recuperação ainda não configurada no Worker”, verifique o Secret na Cloudflare. Se aparecer “Chave inválida”, confira a chave e o Worker correto. O reset é por sala.
 
@@ -232,7 +237,10 @@ flowchart TD
 | Método e rota | Função |
 |---|---|
 | `GET /moderador` | Assume ou consulta a função de moderador; requer `x-aparelho`. |
-| `POST /upload` | JPEG no campo multipart `foto`; salva pendente. |
+| `POST /upload` | JPEG multipart `foto`; retorna `pendente: true/false` conforme o modo e estado da foto. |
+| `GET /moderacao/modo` | Consulta o modo de aprovação da sala. |
+| `POST /moderacao/modo/automatico` | Ativa aprovação automática para novos envios. |
+| `POST /moderacao/modo/manual` | Volta à aprovação manual. |
 | `GET /moderacao/pendentes` | Lista os IDs pendentes do moderador. |
 | `GET /moderacao/fotos/:id` | Imagem pendente (somente moderador). |
 | `POST /moderacao/fotos/:id/aprovar` | Aprova a foto e atualiza a TV. |
@@ -240,7 +248,7 @@ flowchart TD
 | `POST /moderacao/reset` | Libera a função, preservando álbum e fila. |
 | `POST /admin/moderador/reset` | Recupera a função com `Authorization: Bearer <chave>` e `x-aparelho`. |
 | `GET /api/fotos` | Lista exclusivamente IDs aprovados. |
-| `POST /api/fotos` | Compatibilidade com envio JPEG bruto; também salva pendente. |
+| `POST /api/fotos` | Compatibilidade com envio JPEG bruto; respeita o modo de aprovação. |
 | `GET /api/foto/:id` | Recupera exclusivamente uma imagem aprovada. |
 | `GET /api/ao-vivo` | Upgrade WebSocket para receber atualizações. |
 
@@ -250,7 +258,7 @@ As rotas aceitam o parâmetro `k`. Sem código, a sala padrão é compartilhada.
 
 > **Uma sala não é um login.** Qualquer pessoa que tenha o endereço pode enviar fotos pendentes e visualizar as aprovadas. O primeiro navegador a abrir o envio pode assumir a moderação. Use o projeto com convidados de confiança e faça o anfitrião assumir antes de compartilhar. Não publique links de álbuns pessoais.
 
-A moderação impede a publicação automática de novas imagens; não substitui autenticação de usuários, controle de acesso ao álbum nem uma política de armazenamento. Não há expiração automática. Fotos antigas já aprovadas permanecem disponíveis. Nunca envie conteúdo confidencial para uma sala pública.
+O modo manual impede a publicação automática de novas imagens; o modo automático libera novos envios válidos sem revisão. O projeto não substitui autenticação de usuários, controle de acesso ao álbum nem uma política de armazenamento. Não há expiração automática. Fotos antigas já aprovadas permanecem disponíveis. Nunca envie conteúdo confidencial para uma sala pública.
 
 Para reportar problemas: [SECURITY.md](SECURITY.md). Não anexe fotos pessoais, credenciais, dados de convidados ou links privados a issues.
 
