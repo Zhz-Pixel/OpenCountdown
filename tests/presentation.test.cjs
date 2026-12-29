@@ -114,7 +114,7 @@ test('mobile claims moderator for its room and exposes moderation only to winner
   assert.equal(calls[0].url,'/moderador?k=demo');
   assert.match(calls[0].op.headers['x-aparelho'],/^[a-f0-9]{32}$/);
   assert.equal(w.localStorage.getItem('oc-aparelho:demo'),calls[0].op.headers['x-aparelho']);
-  assert.match(w.document.querySelector('#enviar-fotos').textContent,/aprovação/);
+  assert.equal(w.document.querySelector('#enviar-fotos').textContent,'Enviar fotos');
  }finally{close()}
  const second=setup('?enviar=1&k=demo',{fetch:async()=>({ok:true,json:async()=>({moderador:false})})});
  try{await second.clock.tickAsync(5);assert.equal(second.w.document.querySelector('#abrir-mod').hidden,true);}finally{second.close();}
@@ -123,4 +123,33 @@ test('owner recovery panel never claims moderation on entry',async()=>{
  const calls=[];
  const {w,clock,close}=setup('?admin=1&k=demo',{fetch:async(...args)=>{calls.push(args);return {ok:true,json:async()=>({ok:true})}}});
  try{await clock.tickAsync(5);assert.equal(w.document.querySelector('#admin-painel').hidden,false);assert.equal(w.document.querySelector('#envio').hidden,true);assert.equal(w.document.querySelector('#palco').hidden,true);assert.equal(calls.length,0);}finally{close()}
+});
+
+test('moderator can toggle approval mode; confirmation required to enable',async()=>{
+ let automatico=false,confirmed=false,changes=0;
+ const {w,clock,close}=setup('?enviar=1&k=demo',{prepare:w=>{
+  w.confirm=()=>confirmed;
+  const d=w.document.querySelector('#mod-painel');
+  d.showModal=()=>d.setAttribute('open','');d.close=()=>d.removeAttribute('open');
+ },fetch:async(url,op)=>{
+  if(url.startsWith('/moderador?'))return {ok:true,json:async()=>({moderador:true})};
+  if(url.startsWith('/moderacao/pendentes?'))return {ok:true,json:async()=>[]};
+  if(url.startsWith('/moderacao/modo?'))return {ok:true,json:async()=>({automatico})};
+  if(url.startsWith('/moderacao/modo/')){
+   assert.equal(op.method,'POST');assert.match(op.headers['x-aparelho'],/^[a-f0-9]{32}$/);
+   changes++;automatico=url.includes('/automatico?');return {ok:true,json:async()=>({automatico})};
+  }
+  throw Error('Unexpected route '+url);
+ }});
+ try{
+  await clock.tickAsync(5);const d=w.document,button=d.querySelector('#mod-alternar');
+  d.querySelector('#abrir-mod').click();await clock.tickAsync(5);
+  assert.equal(d.querySelector('#mod-modo').textContent,'Aprovação manual');
+  assert.equal(button.disabled,false);button.click();await clock.tickAsync(5);assert.equal(changes,0);
+  confirmed=true;button.click();await clock.tickAsync(5);
+  assert.equal(changes,1);assert.equal(button.getAttribute('aria-pressed'),'true');
+  assert.equal(d.querySelector('#mod-modo').textContent,'Aprovação automática');
+  button.click();await clock.tickAsync(5);assert.equal(changes,2);assert.equal(button.getAttribute('aria-pressed'),'false');
+  assert.equal(d.querySelector('#mod-modo').textContent,'Aprovação manual');
+ }finally{close()}
 });
