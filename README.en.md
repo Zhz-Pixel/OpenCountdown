@@ -17,7 +17,8 @@ Display a clock and photo slideshow on your TV, invite trusted guests to upload 
 - Configurable year, IANA timezone, colors, labels and QR timing.
 - Locally generated QR code that returns throughout the slideshow.
 - JPEG uploads, including browser-supported PNG and HEIC/HEIF conversion.
-- Uncropped photos, upload queue, retry, priority for new photos and live WebSocket updates.
+- Uncropped photos, upload queue, retry, priority for newly approved photos and live WebSocket updates.
+- Per-room moderation: the first phone takes the role, approves/rejects photos and may release the role. Only approved photos reach the TV.
 - Ten-second fullscreen countdown, thirty-second celebration and automatic return.
 - Lightweight display mode and a rehearsal mode.
 
@@ -50,7 +51,7 @@ npx wrangler login
 npm run deploy
 ```
 
-Choose a unique Worker name if `open-countdown` already exists. Open its HTTPS URL on the TV, then scan the QR from another device.
+Choose a unique Worker name if `open-countdown` already exists. Open its HTTPS URL on the TV. The host scans the QR first to become moderator, then guests upload photographs.
 
 ## Settings and routes
 
@@ -59,7 +60,8 @@ Edit `public/config.js` to change `targetYear`, `timeZone`, `locale`, `qr`, `vis
 | Route | Purpose |
 |---|---|
 | `/` | TV presentation |
-| `/?enviar=1` | Photo upload |
+| `/?enviar=1` | Photo upload and moderator panel |
+| `/?admin=1&k=my-party` | Host recovery (secret required) |
 | `/?k=my-party` | Separate room album |
 | `/?leve=1` | Lightweight mode |
 | `/?ensaio=1` | Rehearsal after fifteen seconds |
@@ -70,7 +72,9 @@ The defaults are a sixty-second QR interval and fifteen-second display time, sub
 
 The frontend is plain HTML, CSS and JavaScript. Cloudflare Workers serves Static Assets, routes each room to a SQLite-backed Durable Object and distributes album updates over WebSockets with an HTTP fallback. Photos are uploaded as JPEG, limited to 1.35 MB each and 200 per room. Account quotas also apply; review the official [Workers limits](https://developers.cloudflare.com/workers/platform/limits/) and [Durable Objects pricing](https://developers.cloudflare.com/durable-objects/platform/pricing/).
 
-**Room codes are not authentication.** Anyone with a room link can access or upload photos. This release does not include login, moderation, expiration or photo deletion in the UI. Share only with trusted guests, use a separate deployment when needed, and never include private photos or credentials in public issue reports.
+**Room codes are not authentication.** Anyone with a room link can view approved photos or upload pending photos. The first phone that opens the QR becomes the moderator; this is not verification of a physical identity. Pending images require the moderator's random device token. No login or automatic expiration; claim the role before sharing the QR. Share only with trusted guests, use a separate deployment when needed, and never include private photos or credentials in public issue reports.
+
+To recover moderation, configure a strong secret (at least 32 characters) named `MODERATOR_RESET_TOKEN` in Worker Variables and Secrets, then open `/?admin=1&k=my-party`. A moderator can also release the role from the phone panel. Reset preserves both the approved album and pending queue. The next device opening the QR claims the role. Keep the secret out of URLs and source code. See the [full API contract](README.md#contrato-da-api).
 
 QR rendering is local; HEIC conversion can require an external CDN library, and the interface optionally loads external fonts. The app does not include third-party audio.
 

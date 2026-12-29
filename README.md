@@ -15,7 +15,7 @@
 
 ## Uma virada para lembrar
 
-Abra o OpenCountdown na Smart TV. Enquanto o relógio se aproxima da meia-noite, os convidados enviam fotos pelo celular através de um QR Code que reaparece durante a apresentação. As novas fotos entram no álbum automaticamente. Na virada, a tela exibe uma contagem regressiva especial e fogos.
+Abra o OpenCountdown na Smart TV. Enquanto o relógio se aproxima da meia-noite, os convidados enviam fotos pelo celular através de um QR Code que reaparece durante a apresentação. As fotos novas entram numa fila de moderação e só chegam à TV depois da aprovação. Na virada, a tela exibe uma contagem regressiva especial e fogos.
 
 Não é preciso instalar um aplicativo nos celulares. Você hospeda sua própria instância e escolhe o ano, o fuso horário e a identidade visual.
 
@@ -23,7 +23,8 @@ Não é preciso instalar um aplicativo nos celulares. Você hospeda sua própria
 |---|---|
 | **Painel para TV** | Relógio, galeria sem cortes, transições e modo de menor carga gráfica. |
 | **QR Code recorrente** | Gerado localmente; reaparece durante o ciclo, mesmo sem fotos. |
-| **Álbum colaborativo** | Envio pelo navegador, fila, progresso, novas tentativas e prioridade para fotos recentes. |
+| **Álbum colaborativo** | Envio pelo navegador, fila, progresso, novas tentativas e prioridade para fotos aprovadas recentemente. |
+| **Moderação por sala** | O primeiro celular assume; aprove ou recuse pelo painel, com recuperação protegida. |
 | **Formatos de imagem** | JPG, PNG e HEIC/HEIF, quando o navegador ou conversor suporta a imagem; conversão para JPEG. |
 | **Virada automática** | Dez segundos finais em tela cheia, 30 segundos de celebração e volta à apresentação. |
 | **Tempo real** | WebSocket com Durable Objects e consulta HTTP de reserva. |
@@ -67,7 +68,7 @@ O `wrangler.jsonc` configura um Worker chamado `open-countdown`, Static Assets e
 
 1. Abra a URL HTTPS do Worker na TV, de preferência acrescida de `?k=nome-da-sua-sala`.
 2. Ative o modo tela cheia, quando disponível.
-3. Os convidados escaneiam o QR Code para enviar fotos. O QR inclui o código da sala.
+3. O anfitrião escaneia o QR primeiro para assumir a moderação. Os convidados escaneiam depois, enviam fotos e aguardam a aprovação. O QR inclui o código da sala.
 4. Deixe o painel rodando até a virada.
 
 **Atenção:** `localhost` só funciona no próprio dispositivo. Para convidados, use um endereço HTTPS acessível. Evite divulgar a URL de uma sala com fotos privadas.
@@ -103,7 +104,8 @@ O ano indica o início de 1º de janeiro no fuso escolhido. Use um identificador
 | Parâmetro | Resultado |
 |---|---|
 | `/` | Painel de apresentação |
-| `/?enviar=1` | Upload de fotos pelo celular |
+| `/?enviar=1` | Upload e painel do moderador |
+| `/?admin=1&k=sua-sala` | Recuperar moderação (chave secreta) |
 | `/?k=evento-2027` | Álbum separado pelo código informado |
 | `/?leve=1` | Modo para aparelhos com menor desempenho |
 | `/?ensaio=1` | Simulação da virada, sem consumir a celebração real |
@@ -128,7 +130,7 @@ flowchart LR
 
 | Limite da aplicação | Valor |
 |---|---|
-| Fotos por sala | 200 |
+| Fotos por sala | 200 (aprovadas + pendentes) |
 | Tamanho de envio por foto | 1,35 MB (JPEG após compressão) |
 | Código de sala | até 128 caracteres: letras, números, `_` e `-` |
 | Plano | cotas da conta Cloudflare também se aplicam |
@@ -137,16 +139,28 @@ flowchart LR
 
 | Método e rota | Função |
 |---|---|
-| `GET /api/fotos` | Lista IDs do álbum. |
-| `POST /api/fotos` | Envia JPEG no corpo da requisição. |
-| `GET /api/foto/:id` | Recupera imagem armazenada. |
+| `GET /moderador` | Assume ou consulta a função de moderador; requer `x-aparelho`. |
+| `POST /upload` | JPEG no campo multipart `foto`; salva pendente. |
+| `GET /moderacao/pendentes` | Lista os IDs pendentes do moderador. |
+| `GET /moderacao/fotos/:id` | Imagem pendente (somente moderador). |
+| `POST /moderacao/fotos/:id/aprovar` | Aprova a foto e atualiza a TV. |
+| `DELETE /moderacao/fotos/:id` | Recusa e remove a foto pendente. |
+| `POST /moderacao/reset` | Libera a função, preservando álbum e fila. |
+| `POST /admin/moderador/reset` | Recupera a função com `Authorization: Bearer <chave>` e `x-aparelho`. |
+| `GET /api/fotos` | Lista exclusivamente IDs aprovados. |
+| `POST /api/fotos` | Compatibilidade com envio JPEG bruto; também salva pendente. |
+| `GET /api/foto/:id` | Recupera exclusivamente uma imagem aprovada. |
 | `GET /api/ao-vivo` | Upgrade WebSocket para receber atualizações. |
 
-As rotas aceitam o parâmetro `k`. Sem código, a sala padrão é compartilhada. Consulte [instalação e solução de problemas](docs/INSTALL.md) para detalhes.
+As rotas aceitam o parâmetro `k`. Sem código, a sala padrão é compartilhada. Todas as rotas de moderação requerem a identidade do aparelho no cabeçalho `x-aparelho` (token aleatório de pelo menos 128 bits); requisições de outros aparelhos retornam HTTP 401. A eleição e as decisões são transacionais no Durable Object da sala, sem Cloudflare KV. Fotos antigas continuam aprovadas.
+
+### Recuperação do anfitrião
+
+Configure um segredo forte, de pelo menos 32 caracteres, em `MODERATOR_RESET_TOKEN` nas configurações do Worker (Variables and Secrets), ou por `npx wrangler secret put MODERATOR_RESET_TOKEN`. Nunca coloque a chave no repositório, em URL ou no QR. Abra `/?admin=1&k=sua-sala`, informe a chave e confirme. Depois, escaneie o QR primeiro. O moderador também pode utilizar **Liberar moderação** no próprio painel; a fila e as aprovadas nunca são apagadas pelo reset. Consulte [instalação e solução de problemas](docs/INSTALL.md) para detalhes.
 
 ## Privacidade e segurança
 
-**O código de sala não é autenticação.** Nesta versão, quem tiver o endereço da sala pode acessar e enviar imagens. Não há login, expiração, moderação nem exclusão de fotos pela interface. Use somente com convidados de confiança; crie uma instância separada para cada evento quando necessário. Não compartilhe a URL de álbum privado em redes sociais.
+**O código de sala não é autenticação.** Quem tiver o endereço da sala pode acessar fotos aprovadas e enviar fotos. A primeira pessoa que abrir o QR torna-se moderadora; não há verificação da identidade física. Não compartilhe o link antes de o anfitrião assumir. Pendentes não são acessíveis pela API pública. Não há login ou expiração automática; use somente com convidados de confiança e uma sala difícil de adivinhar. Não compartilhe a URL de álbum privado em redes sociais.
 
 Reportes de segurança: [SECURITY.md](SECURITY.md). Não publique fotos, tokens, arquivos de ambiente ou URLs privadas em issues.
 

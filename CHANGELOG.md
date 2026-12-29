@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.0 — 2026-12-28
+- Moderação de fotos por sala, com eleição transacional do primeiro aparelho no Durable Object.
+- Upload multipart e compatibilidade com JPEG bruto: todas as novas fotos ficam pendentes; a TV recebe somente aprovadas.
+- Painel de aprovação/recusa, paginação, liberação de moderador e recuperação protegida por segredo.
+- Fotos anteriormente aprovadas, conversão HEIC/HEIF, deduplicação, QR e WebSocket preservados.
+- Sem novas dependências ou recursos Cloudflare.
+
 ## 1.0.3 — 2026-12-28
 - Configuração de prévias da Cloudflare com namespace Durable Object isolado e binding FOTOS separado.
 - Atualização das dependências de teste para corrigir o alerta de segurança do parse5.

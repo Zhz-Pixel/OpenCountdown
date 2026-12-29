@@ -21,7 +21,7 @@ Abra o endereço exibido pelo Wrangler. Use imagens fictícias durante testes. O
 2. Confira `wrangler.jsonc`: escolha um nome exclusivo para o Worker. A classe SQLite `Fotos` será vinculada como `FOTOS`; não aponte para armazenamento de outro evento.
 3. Rode `npx wrangler login` e `npm run dry-run`.
 4. Rode `npm run deploy` e abra a URL HTTPS informada pelo Wrangler.
-5. Abra o painel na TV com `?k=seu-evento`. Escaneie o QR em um celular e envie uma foto de teste.
+5. Abra o painel na TV com `?k=seu-evento`. Escaneie o QR primeiro no celular do anfitrião; outro celular envia uma foto de teste. Aprove no painel e confira a TV.
 
 ## Prévias de pull requests
 
@@ -31,7 +31,9 @@ O bloco `previews` configura a mesma classe Fotos em um namespace isolado por pr
 
 - [ ] Hora e fuso corretos na TV; teste `?ensaio=1` (15 segundos até a virada simulada).
 - [ ] QR abre a mesma sala no celular e volta a aparecer durante os slides.
-- [ ] Uma foto fictícia enviada por celular aparece na TV.
+- [ ] O primeiro celular é moderador e o segundo não consegue acessar a fila.
+- [ ] Uma foto fictícia não aparece antes da aprovação; depois aparece na TV.
+- [ ] Recusar uma foto impede sua publicação; reset troca apenas o moderador.
 - [ ] Teste JPEG, PNG e HEIC/HEIF se os convidados utilizarem iPhone.
 - [ ] Confira cotas da conta Cloudflare e use somente links compartilhados com convidados de confiança.
 - [ ] Reabra o painel sem `ensaio=1` antes da celebração real.
@@ -41,13 +43,13 @@ O bloco `previews` configura a mesma classe Fotos em um namespace isolado por pr
 | Sintoma | Confira |
 |---|---|
 | QR aponta para endereço inacessível | Abra na TV a URL HTTPS pública do Worker, não localhost. |
-| Fotos não aparecem | Confirme o mesmo parâmetro `k` nos dois dispositivos e a conexão. Recarregue a TV. |
+| Fotos não aparecem | Confirme o mesmo parâmetro `k` e se a foto foi aprovada pelo moderador; depois confira a conexão. |
 | HEIC não abre | O navegador/conversor pode não suportar o arquivo ou estar sem acesso ao CDN. Tente exportar JPEG. |
 | Imagem muito grande ou álbum cheio | Limite de 1,35 MB por JPEG e 200 fotos por sala. |
 | Animações pesadas | Abra com `?leve=1` ou ative movimento reduzido no dispositivo. |
 | Virada fora do horário | Confira o ano, o fuso IANA em `public/config.js` e o relógio do dispositivo. |
 
-**Privacidade:** Links de sala não exigem login, e não há moderação ou exclusão pela interface. Não divulgue publicamente links de álbuns pessoais. Cotas da conta Cloudflare também se aplicam; veja os [limites oficiais](https://developers.cloudflare.com/workers/platform/limits/).
+**Privacidade:** Links de sala não exigem login. O primeiro celular a abrir o QR assume a moderação; pendentes ficam privados até serem aprovadas. O moderador pode recusar pendentes e liberar sua função pelo painel. Configure `MODERATOR_RESET_TOKEN` como segredo forte de 32+ caracteres no Worker para recuperação do anfitrião em `/?admin=1&k=seu-evento`. Não divulgue publicamente links de álbuns pessoais. Cotas da conta Cloudflare também se aplicam; veja os [limites oficiais](https://developers.cloudflare.com/workers/platform/limits/).
 
 ## English
 

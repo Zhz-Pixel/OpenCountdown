@@ -11,7 +11,8 @@ function setup(query='',options={}) {
   w.matchMedia=()=>({matches:false});
   let paints=0;const loaded=[];
   w.HTMLCanvasElement.prototype.getContext=function(){return {canvas:this,scale(){},clearRect(){paints++},beginPath(){},moveTo(){},arc(){},fill(){}}};
-  w.fetch=async()=>({ok:true,json:async()=>options.photos||[]});
+  w.fetch=options.fetch|| (async()=>({ok:true,json:async()=>options.photos||[]}));
+  if(options.prepare)options.prepare(w);
   if(options.photos) w.Image=function(){
     const img=w.document.createElement('img');
     Object.defineProperties(img,{naturalWidth:{value:1600},naturalHeight:{value:900},
@@ -102,4 +103,24 @@ test('hidden tab stops paint and clock and restores a presentation on return',as
   assert(!w.document.body.classList.contains('pausada'));
   assert.notEqual(w.document.querySelectorAll('#relogio strong')[3].textContent,seconds);
  }finally{close()}
+});
+
+test('mobile claims moderator for its room and exposes moderation only to winner',async()=>{
+ const calls=[];
+ const {w,clock,close}=setup('?enviar=1&k=demo',{fetch:async(url,op)=>{calls.push({url,op});return {ok:true,json:async()=>({moderador:true})};}});
+ try{
+  await clock.tickAsync(5);
+  assert.equal(w.document.querySelector('#abrir-mod').hidden,false);
+  assert.equal(calls[0].url,'/moderador?k=demo');
+  assert.match(calls[0].op.headers['x-aparelho'],/^[a-f0-9]{32}$/);
+  assert.equal(w.localStorage.getItem('oc-aparelho:demo'),calls[0].op.headers['x-aparelho']);
+  assert.match(w.document.querySelector('#enviar-fotos').textContent,/aprovação/);
+ }finally{close()}
+ const second=setup('?enviar=1&k=demo',{fetch:async()=>({ok:true,json:async()=>({moderador:false})})});
+ try{await second.clock.tickAsync(5);assert.equal(second.w.document.querySelector('#abrir-mod').hidden,true);}finally{second.close();}
+});
+test('owner recovery panel never claims moderation on entry',async()=>{
+ const calls=[];
+ const {w,clock,close}=setup('?admin=1&k=demo',{fetch:async(...args)=>{calls.push(args);return {ok:true,json:async()=>({ok:true})}}});
+ try{await clock.tickAsync(5);assert.equal(w.document.querySelector('#admin-painel').hidden,false);assert.equal(w.document.querySelector('#envio').hidden,true);assert.equal(w.document.querySelector('#palco').hidden,true);assert.equal(calls.length,0);}finally{close()}
 });
