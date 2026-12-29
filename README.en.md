@@ -4,27 +4,30 @@
 
 # OpenCountdown
 
-**A self-hosted New Year's Eve countdown and shared photo display for Smart TVs.**
+**A shared New Year's Eve countdown, photo gallery and midnight celebration for your TV.**
 
-[Português](README.md) · [Installation](docs/INSTALL.md) · [Contributing](CONTRIBUTING.md) · [MIT license](LICENSE)
+[![Source version](https://img.shields.io/badge/version-1.1.0-D4AF37)](CHANGELOG.md)
+[![License MIT](https://img.shields.io/badge/license-MIT-2f9e66)](LICENSE)
+[![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers-F38020?logo=cloudflare&logoColor=white)](https://workers.cloudflare.com/)
+
+[Quick start](#quick-start) · [Photo moderation](#photo-moderation) · [Admin recovery](#admin-recovery) · [Settings](#settings) · [Português](README.md)
 
 </div>
 
-Display a clock and photo slideshow on your TV, invite trusted guests to upload photographs through a recurring QR code, and celebrate the last ten seconds before midnight with a visual fireworks finale. Guests use their phone browser; no app installation is required.
+Turn your Smart TV into a New Year's Eve experience. Guests scan a recurring QR code and share photos from their phones; the host approves them before they reach the screen. At midnight, a ten-second countdown gives way to a visual fireworks celebration, then returns to the slideshow.
 
-## Features
+No mobile app installation, VPS, or computer that must remain running after deployment.
 
-- Configurable year, IANA timezone, colors, labels and QR timing.
-- Locally generated QR code that returns throughout the slideshow.
-- JPEG uploads, including browser-supported PNG and HEIC/HEIF conversion.
-- Uncropped photos, upload queue, retry, priority for newly approved photos and live WebSocket updates.
-- Per-room moderation: the first phone takes the role, approves/rejects photos and may release the role. Only approved photos reach the TV.
-- Ten-second fullscreen countdown, thirty-second celebration and automatic return.
-- Lightweight display mode and a rehearsal mode.
+| TV experience | Phone experience |
+|---|---|
+| Timezone-aware clock and countdown | Recurring QR and multi-photo upload |
+| Uncropped photos and transitions | Progress indicators and retries |
+| Lightweight mode and rehearsal | JPEG, PNG and supported HEIC/HEIF conversion |
+| Live WebSocket updates with HTTP fallback | Moderation and protected recovery |
 
 ## Real screenshots
 
-**New Year's countdown**
+**Countdown to 2027**
 
 ![OpenCountdown clock and countdown](docs/assets/contagem.jpg)
 
@@ -34,7 +37,9 @@ Display a clock and photo slideshow on your TV, invite trusted guests to upload 
 
 ## Quick start
 
-Requires Node.js 22.22.2+ (LTS 22), 24.15+ (LTS 24) or 26+, npm and a Cloudflare account for hosting.
+Requirements: Git (or download the source), npm, a compatible Node.js version (`^22.22.2 || ^24.15.0 || >=26.0.0`), and a Cloudflare account for hosting. OpenCountdown is designed around free-tier infrastructure, subject to [Workers limits](https://developers.cloudflare.com/workers/platform/limits/) and [Durable Objects pricing](https://developers.cloudflare.com/durable-objects/platform/pricing/).
+
+### 1. Run locally
 
 ```bash
 git clone https://github.com/Zhz-Pixel/OpenCountdown.git
@@ -44,44 +49,181 @@ npm test
 npm run dev
 ```
 
-To deploy an independent Worker:
+Open the URL printed by Wrangler. Add `?ensaio=1` to rehearse the countdown after fifteen seconds. Local tests do not use the production album.
+
+### 2. Deploy and configure recovery
+
+Choose a unique Worker name in `wrangler.jsonc` if `open-countdown` is already in use. Do not reuse an unrelated event's storage.
 
 ```bash
 npx wrangler login
+npm run dry-run
 npm run deploy
+npx wrangler secret put MODERATOR_RESET_TOKEN
 ```
 
-Choose a unique Worker name if `open-countdown` already exists. Open its HTTPS URL on the TV. The host scans the QR first to become moderator, then guests upload photographs.
+When prompted, enter a unique, strong random secret of at least 32 characters. Store it securely. This enables host recovery; see [Admin recovery](#admin-recovery).
 
-## Settings and routes
+### 3. Set up the TV and guests
 
-Edit `public/config.js` to change `targetYear`, `timeZone`, `locale`, `qr`, `visual` and `labels`. The resulting countdown is to January 1 at midnight in that timezone.
+Open your Worker's HTTPS URL on the TV, preferably with `?k=my-party`. Enable fullscreen where supported. The host must scan the QR first, then guests can join. Test a synthetic photo from a second phone, approve it, and verify the TV receives it. Remove rehearsal mode before the real event.
 
-| Route | Purpose |
+Use the published HTTPS URL for guests: localhost is not reachable from separate devices.
+
+## Photo moderation
+
+The first browser that opens a room's upload page takes the moderator role. New uploads remain pending. Only approved photos are displayed on the TV.
+
+**Host workflow**
+
+1. Scan the QR before other guests.
+2. Open **Moderação de fotos** (Photo moderation).
+3. Press **Atualizar fila** (Refresh queue).
+4. Use **Aprovar** (Approve) or **Recusar** (Reject); navigate through pages for more photos.
+
+**Guest workflow:** choose images and tap **Enviar para aprovação** (Send for approval). Failed images can be retried. The TV only receives images after approval.
+
+The role belongs to a random browser token, not a verified identity. Clearing browser data or switching browsers may lose access. To hand over the role, the current moderator can press **Liberar moderação** (Release moderation) and confirm. The next browser opening the same room's upload page claims it.
+
+## Admin recovery
+
+Lost access to the moderator's browser or did someone scan the QR first? The recovery panel resets the role without removing any photos.
+
+### Configure a recovery secret
+
+In Cloudflare, open **Workers & Pages → your Worker → Settings → Variables and Secrets**. Add a **Secret** named `MODERATOR_RESET_TOKEN` with a strong random value (at least 32 characters). Save or deploy the configuration when prompted.
+
+Alternatively, run:
+
+```bash
+npx wrangler secret put MODERATOR_RESET_TOKEN
+```
+
+Never put the secret in your repository, README, QR code or URL.
+
+### Reset the moderator
+
+Open the recovery panel on your own deployed Worker:
+
+| Room | Example URL |
+|---|---|
+| Default room | `https://YOUR-WORKER.workers.dev/?admin=1` |
+| Named room | `https://YOUR-WORKER.workers.dev/?admin=1&k=my-party` |
+
+Replace the example domain with the real Worker URL and retain the exact same room code used on the TV.
+
+1. Enter **Chave de recuperação** (Recovery key).
+2. Press **Zerar moderador** (Reset moderator) and confirm.
+3. Have the intended host scan the same room's QR again before anyone else.
+
+The reset revokes the existing moderator, keeps the approved album **and pending queue**, and allows the next browser opening the room's upload page to claim moderation. Opening the admin panel does not itself claim the moderator role.
+
+If the panel reports that the recovery key is not configured, check the Worker secret. If the key is invalid, check the supplied value and the Worker URL.
+
+## Settings
+
+Edit [public/config.js](public/config.js). The countdown targets January 1 at midnight in the configured IANA timezone.
+
+| Setting | Purpose |
+|---|---|
+| `targetYear` / `timeZone` | Countdown year and timezone |
+| `locale` | Date and time formatting |
+| `qr.intervalSeconds` / `durationSeconds` | QR interval and visibility duration |
+| `visual` | Background and palette |
+| `labels` | Title, subtitle and celebration text |
+
+The default QR interval is sixty seconds and display time is fifteen seconds, subject to slide boundaries and countdown priority. Keep the root preview copy of `config.js` synchronized and redeploy to apply changes.
+
+### URL shortcuts
+
+| URL | Result |
 |---|---|
 | `/` | TV presentation |
-| `/?enviar=1` | Photo upload and moderator panel |
-| `/?admin=1&k=my-party` | Host recovery (secret required) |
+| `/?enviar=1` | Upload and moderation |
+| `/?admin=1` | Default room recovery (secret required) |
+| `/?admin=1&k=my-party` | Named room recovery |
 | `/?k=my-party` | Separate room album |
 | `/?leve=1` | Lightweight mode |
 | `/?ensaio=1` | Rehearsal after fifteen seconds |
 
-The defaults are a sixty-second QR interval and fifteen-second display time, subject to slide boundaries. The countdown has priority.
+Combine parameters with `&`, for instance `/?k=my-party&leve=1`. The QR retains the room and upload parameter only.
 
-## Architecture and privacy
+## Smart TV tips
 
-The frontend is plain HTML, CSS and JavaScript. Cloudflare Workers serves Static Assets, routes each room to a SQLite-backed Durable Object and distributes album updates over WebSockets with an HTTP fallback. Photos are uploaded as JPEG, limited to 1.35 MB each and 200 per room. Account quotas also apply; review the official [Workers limits](https://developers.cloudflare.com/workers/platform/limits/) and [Durable Objects pricing](https://developers.cloudflare.com/durable-objects/platform/pricing/).
+Open the Worker in the TV's browser rather than mirroring the phone, if possible. Use lightweight mode on slower TVs. Animated rendering is capped, inactive tabs pause the presentation, and the clock resynchronizes on return. Test actual devices before the event: older browsers may have limited fullscreen, WebSocket or image format support.
 
-**Room codes are not authentication.** Anyone with a room link can view approved photos or upload pending photos. The first phone that opens the QR becomes the moderator; this is not verification of a physical identity. Pending images require the moderator's random device token. No login or automatic expiration; claim the role before sharing the QR. Share only with trusted guests, use a separate deployment when needed, and never include private photos or credentials in public issue reports.
+## Architecture and limits
 
-To recover moderation, configure a strong secret (at least 32 characters) named `MODERATOR_RESET_TOKEN` in Worker Variables and Secrets, then open `/?admin=1&k=my-party`. A moderator can also release the role from the phone panel. Reset preserves both the approved album and pending queue. The next device opening the QR claims the role. Keep the secret out of URLs and source code. See the [full API contract](README.md#contrato-da-api).
+```mermaid
+flowchart TD
+    TV["TV · clock and approved gallery"] <-->|"WebSocket / HTTP"| W["Cloudflare Worker"]
+    G["Guest · upload"] --> W
+    M["Moderator · approve / reject"] --> W
+    A["Admin · recovery secret"] --> W
+    W <-->|"Per room"| DO["Durable Object · SQLite"]
+    DO --> P["Pending queue"]
+    DO --> B["Approved album"]
+    W --> S["Static Assets"]
+```
 
-QR rendering is local; HEIC conversion can require an external CDN library, and the interface optionally loads external fonts. The app does not include third-party audio.
+Plain HTML, CSS and JavaScript; a Worker serves Static Assets and routes each room to its own SQLite-backed Durable Object. Moderator election and decisions are transactional. Uploads use SHA-256 deduplication, WebSocket hibernation and HTTP fallback. No cron needed for the clock, no KV or D1. QR rendering is local; HEIC conversion may load a CDN library and external fonts have fallbacks.
 
-## Contributing and license
+| Application limit | Value |
+|---|---|
+| Photos per room | 200 total (approved + pending) |
+| JPEG upload | 1.35 MB per compressed image |
+| Room code | Up to 128 characters: letters, digits, `_`, `-` |
+| Hosting | Cloudflare account quotas apply |
 
-Run `npm test` and `npm run dry-run` before proposing changes. Keep root preview copies and `public/` in sync. See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), [CHANGELOG.md](CHANGELOG.md), [MIT license](LICENSE) and [third-party notices](THIRD_PARTY_NOTICES.md).
+See the [full API contract](README.md#contrato-da-api) for routes, authorization headers and legacy upload behavior.
 
-## Support the project
+## Privacy and safety
 
-OpenCountdown is free and open source. Optional contributions can help support development via [LivePix](https://livepix.gg/ciadasec). No payment is required to use the project.
+**Room codes are not authentication.** Anyone with a room link can upload pending images and view approved images. The first browser opening the upload page can claim the role. Moderation is not a substitute for access control, identity verification or a retention policy; photos do not automatically expire.
+
+Use trusted guests only, have the host claim the role before sharing the QR, use a hard-to-guess room code and keep personal room links private. Do not upload confidential images. Never include credentials, private photos or room links in public issues. See [SECURITY.md](SECURITY.md).
+
+## Troubleshooting
+
+| Symptom | What to check |
+|---|---|
+| QR not visible | Wait for the next cycle; slides and midnight celebration take priority. |
+| Photo missing | Same room code and approved status. |
+| No moderator panel | Another browser may have claimed it; use admin recovery. |
+| Recovery key not configured | Set the Worker secret, not a public configuration value. |
+| HEIC/HEIF cannot open | Export JPEG if the browser or converter cannot decode it. |
+| Album full or photo too large | 200 total photos and 1.35 MB per JPEG. |
+| TV animation stutters | Use `?leve=1` and test the TV browser directly. |
+| Wrong midnight timing | Check configured year, timezone and device clock. |
+
+Read the [installation guide](docs/INSTALL.md) for the pre-party checklist.
+
+## Development
+
+```bash
+npm ci
+npm test
+npm run dry-run
+```
+
+The `public/` directory holds the TV and mobile interface; `worker.js` handles storage, moderation and real-time updates; `tests/` covers countdown, upload, QR and moderation. Root preview files mirror `public/`. Keep them synchronized when editing.
+
+Fork the repository, create a focused branch, test changes, and submit a pull request. The main branch is protected and changes go through review and checks.
+
+[Contributing](CONTRIBUTING.md) · [Issues](https://github.com/Zhz-Pixel/OpenCountdown/issues/new/choose) · [Changelog](CHANGELOG.md) · [Releases](https://github.com/Zhz-Pixel/OpenCountdown/releases) · [GitHub Actions](https://github.com/Zhz-Pixel/OpenCountdown/actions)
+
+## Support
+
+OpenCountdown is free and open source. Optional contributions through [LivePix](https://livepix.gg/ciadasec) are welcome; no payment is required to use it.
+
+## License
+
+[MIT](LICENSE). Third-party libraries and icons retain their respective licenses; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+<div align="center">
+
+**Make the next countdown a memory worth keeping.**
+
+If OpenCountdown helped your celebration, consider starring the repository.
+
+</div>

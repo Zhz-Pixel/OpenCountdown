@@ -21,7 +21,8 @@ Abra o endereço exibido pelo Wrangler. Use imagens fictícias durante testes. O
 2. Confira `wrangler.jsonc`: escolha um nome exclusivo para o Worker. A classe SQLite `Fotos` será vinculada como `FOTOS`; não aponte para armazenamento de outro evento.
 3. Rode `npx wrangler login` e `npm run dry-run`.
 4. Rode `npm run deploy` e abra a URL HTTPS informada pelo Wrangler.
-5. Abra o painel na TV com `?k=seu-evento`. Escaneie o QR primeiro no celular do anfitrião; outro celular envia uma foto de teste. Aprove no painel e confira a TV.
+5. Configure o segredo de recuperação `MODERATOR_RESET_TOKEN` com `npx wrangler secret put MODERATOR_RESET_TOKEN` (valor forte, aleatório e de pelo menos 32 caracteres). Guarde a chave fora do código. Consulte o [painel administrativo](../README.md#painel-administrativo).
+6. Abra o painel na TV com `?k=seu-evento`. Escaneie o QR primeiro no celular do anfitrião; outro celular envia uma foto de teste. Aprove no painel e confira a TV.
 
 ## Prévias de pull requests
 
