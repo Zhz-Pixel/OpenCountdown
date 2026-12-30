@@ -8,11 +8,11 @@
 
 Relógio ao vivo · Contagem regressiva · Fotos pelo QR Code · Fogos à meia-noite
 
-[![Checks](https://github.com/Zhz-Pixel/OpenCountdown/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/Zhz-Pixel/OpenCountdown/actions/workflows/checks.yml)
-[![Última release](https://img.shields.io/github/v/release/Zhz-Pixel/OpenCountdown?label=release&color=d4af37)](https://github.com/Zhz-Pixel/OpenCountdown/releases)
+[![Checks](https://github.com/ciadasec/OpenCountdown/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/ciadasec/OpenCountdown/actions/workflows/checks.yml)
+[![Última release](https://img.shields.io/github/v/release/ciadasec/OpenCountdown?label=release&color=d4af37)](https://github.com/ciadasec/OpenCountdown/releases)
 [![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-2f9e66)](LICENSE)
 [![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers-F38020?logo=cloudflare&logoColor=white)](https://workers.cloudflare.com/)
-[![Estrelas](https://img.shields.io/github/stars/Zhz-Pixel/OpenCountdown?style=flat&color=d4af37)](https://github.com/Zhz-Pixel/OpenCountdown/stargazers)
+[![Estrelas](https://img.shields.io/github/stars/ciadasec/OpenCountdown?style=flat&color=d4af37)](https://github.com/ciadasec/OpenCountdown/stargazers)
 
 [**Experimentar a virada em 15 segundos**](https://opencountdown.ciadasec.workers.dev/?k=demo-publico&ensaio=1) · [**Instalar minha própria versão**](#comece-em-3-passos) · [English](README.en.md)
 
@@ -87,7 +87,7 @@ O relógio usa a hora do dispositivo e o fuso configurado para calcular a virada
 ### 1. Baixe e teste
 
 ```bash
-git clone https://github.com/Zhz-Pixel/OpenCountdown.git
+git clone https://github.com/ciadasec/OpenCountdown.git
 cd OpenCountdown
 npm ci
 npm test
@@ -353,7 +353,7 @@ A suíte automatizada da versão atual na main tem **43 testes**. Ela verifica t
 
 Arquivos de prévia na raiz espelham `public/`. Mantenha-os sincronizados ao editar a interface. Faça um fork, crie uma branch, execute os testes e abra uma pull request. A main é protegida; mudanças passam por revisão e checks.
 
-[Contribuir](CONTRIBUTING.md) · [Abrir uma issue](https://github.com/Zhz-Pixel/OpenCountdown/issues/new/choose) · [Histórico de versões](CHANGELOG.md) · [Releases](https://github.com/Zhz-Pixel/OpenCountdown/releases) · [Testes no GitHub Actions](https://github.com/Zhz-Pixel/OpenCountdown/actions)
+[Contribuir](CONTRIBUTING.md) · [Abrir uma issue](https://github.com/ciadasec/OpenCountdown/issues/new/choose) · [Histórico de versões](CHANGELOG.md) · [Releases](https://github.com/ciadasec/OpenCountdown/releases) · [Testes no GitHub Actions](https://github.com/ciadasec/OpenCountdown/actions)
 
 ### Documentação e manutenção
 
@@ -362,7 +362,7 @@ Arquivos de prévia na raiz espelham `public/`. Mantenha-os sincronizados ao edi
 | [Guia de instalação](docs/INSTALL.md) | Publicação e checklist do evento |
 | [Manual de contribuição](CONTRIBUTING.md) | Regras para enviar PRs e rodar testes |
 | [Política de segurança](SECURITY.md) | Como reportar uma falha sem expor dados |
-| [Changelog](CHANGELOG.md) e [releases](https://github.com/Zhz-Pixel/OpenCountdown/releases) | Histórico das versões publicadas |
+| [Changelog](CHANGELOG.md) e [releases](https://github.com/ciadasec/OpenCountdown/releases) | Histórico das versões publicadas |
 | [Avisos de terceiros](THIRD_PARTY_NOTICES.md) | Licenças de bibliotecas utilizadas |
 
 ## Apoie o projeto

@@ -6,7 +6,7 @@ O OpenCountdown foi projetado para experiências de eventos com convidados de co
 
 ## Relatando uma vulnerabilidade
 
-Use o recurso de relato privado em [Security](https://github.com/Zhz-Pixel/OpenCountdown/security), caso esteja habilitado. Se não estiver disponível, abra uma issue **sem detalhes exploráveis**, apenas sinalizando que deseja um canal privado de contato. Não publique tokens, credenciais, fotos, URLs de álbuns nem provas de conceito contra instalações de terceiros.
+Use o recurso de relato privado em [Security](https://github.com/ciadasec/OpenCountdown/security), caso esteja habilitado. Se não estiver disponível, abra uma issue **sem detalhes exploráveis**, apenas sinalizando que deseja um canal privado de contato. Não publique tokens, credenciais, fotos, URLs de álbuns nem provas de conceito contra instalações de terceiros.
 
 Não há SLA de suporte ou promessa de resposta em prazo determinado.
 

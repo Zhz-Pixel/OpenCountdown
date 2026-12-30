@@ -8,11 +8,11 @@
 
 Live clock · New Year's countdown · QR photo sharing · Visual fireworks
 
-[![Checks](https://github.com/Zhz-Pixel/OpenCountdown/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/Zhz-Pixel/OpenCountdown/actions/workflows/checks.yml)
-[![Latest release](https://img.shields.io/github/v/release/Zhz-Pixel/OpenCountdown?label=release&color=d4af37)](https://github.com/Zhz-Pixel/OpenCountdown/releases)
+[![Checks](https://github.com/ciadasec/OpenCountdown/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/ciadasec/OpenCountdown/actions/workflows/checks.yml)
+[![Latest release](https://img.shields.io/github/v/release/ciadasec/OpenCountdown?label=release&color=d4af37)](https://github.com/ciadasec/OpenCountdown/releases)
 [![License MIT](https://img.shields.io/badge/license-MIT-2f9e66)](LICENSE)
 [![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers-F38020?logo=cloudflare&logoColor=white)](https://workers.cloudflare.com/)
-[![Stars](https://img.shields.io/github/stars/Zhz-Pixel/OpenCountdown?style=flat&color=d4af37)](https://github.com/Zhz-Pixel/OpenCountdown/stargazers)
+[![Stars](https://img.shields.io/github/stars/ciadasec/OpenCountdown?style=flat&color=d4af37)](https://github.com/ciadasec/OpenCountdown/stargazers)
 
 [**Rehearse midnight in 15 seconds**](https://opencountdown.ciadasec.workers.dev/?k=demo-publico&ensaio=1) · [**Set up your own instance**](#quick-start) · [Português](README.md)
 
@@ -82,7 +82,7 @@ Requirements: Git (or download the source), npm, a compatible Node.js version (`
 ### 1. Run locally
 
 ```bash
-git clone https://github.com/Zhz-Pixel/OpenCountdown.git
+git clone https://github.com/ciadasec/OpenCountdown.git
 cd OpenCountdown
 npm ci
 npm test
@@ -278,7 +278,7 @@ The `public/` directory holds the TV and mobile interface; `worker.js` handles s
 
 Fork the repository, create a focused branch, test changes, and submit a pull request. The main branch is protected and changes go through review and checks.
 
-[Contributing](CONTRIBUTING.md) · [Issues](https://github.com/Zhz-Pixel/OpenCountdown/issues/new/choose) · [Changelog](CHANGELOG.md) · [Releases](https://github.com/Zhz-Pixel/OpenCountdown/releases) · [GitHub Actions](https://github.com/Zhz-Pixel/OpenCountdown/actions)
+[Contributing](CONTRIBUTING.md) · [Issues](https://github.com/ciadasec/OpenCountdown/issues/new/choose) · [Changelog](CHANGELOG.md) · [Releases](https://github.com/ciadasec/OpenCountdown/releases) · [GitHub Actions](https://github.com/ciadasec/OpenCountdown/actions)
 
 ### Documentation and maintenance
 
@@ -287,7 +287,7 @@ Fork the repository, create a focused branch, test changes, and submit a pull re
 | [Installation guide](docs/INSTALL.md) | Deploy and pre-party checklist |
 | [Contribution guide](CONTRIBUTING.md) | PR guidelines and checks |
 | [Security policy](SECURITY.md) | Report a vulnerability without exposing data |
-| [Changelog](CHANGELOG.md) and [releases](https://github.com/Zhz-Pixel/OpenCountdown/releases) | Published version history |
+| [Changelog](CHANGELOG.md) and [releases](https://github.com/ciadasec/OpenCountdown/releases) | Published version history |
 | [Third-party notices](THIRD_PARTY_NOTICES.md) | Library licenses |
 
 ## Support
