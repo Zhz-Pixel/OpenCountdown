@@ -4,50 +4,81 @@
 
 # OpenCountdown
 
-**A contagem regressiva que reúne todo mundo na frente da TV.**
+**O telão que transforma a virada do ano em uma celebração compartilhada.**
 
-[![Versão do código](https://img.shields.io/badge/version-1.2.0-D4AF37)](CHANGELOG.md)
-[![Licença MIT](https://img.shields.io/badge/license-MIT-2f9e66)](LICENSE)
-[![Node.js](https://img.shields.io/badge/Node.js-22.22.2%2B-339933?logo=nodedotjs&logoColor=white)](https://nodejs.org/)
+Relógio ao vivo · Contagem regressiva · Fotos pelo QR Code · Fogos à meia-noite
+
+[![Checks](https://github.com/Zhz-Pixel/OpenCountdown/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/Zhz-Pixel/OpenCountdown/actions/workflows/checks.yml)
+[![Última release](https://img.shields.io/github/v/release/Zhz-Pixel/OpenCountdown?label=release&color=d4af37)](https://github.com/Zhz-Pixel/OpenCountdown/releases)
+[![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-2f9e66)](LICENSE)
 [![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers-F38020?logo=cloudflare&logoColor=white)](https://workers.cloudflare.com/)
+[![Estrelas](https://img.shields.io/github/stars/Zhz-Pixel/OpenCountdown?style=flat&color=d4af37)](https://github.com/Zhz-Pixel/OpenCountdown/stargazers)
 
-[Começar](#comece-em-3-passos) · [Moderação](#moderação-de-fotos) · [Painel administrativo](#painel-administrativo) · [Personalizar](#personalização) · [English](README.en.md)
+[**Experimentar a virada em 15 segundos**](https://opencountdown.ciadasec.workers.dev/?k=demo-publico&ensaio=1) · [**Instalar minha própria versão**](#comece-em-3-passos) · [English](README.en.md)
 
 </div>
 
-## O que é o OpenCountdown?
+> [!NOTE]
+> A demonstração é pública: use somente imagens fictícias. Para um evento real, prefira publicar sua própria instância e compartilhar a sala apenas com os convidados. O código da branch `main` contém os ajustes mais recentes; a release estável é uma versão publicada separadamente.
 
-Uma experiência de Réveillon, de código aberto, para rodar na Smart TV: relógio, contagem regressiva, fotos enviadas pelos convidados e uma celebração com fogos visuais à meia-noite.
+## Uma experiência para o Réveillon
 
-Cada convidado participa pelo navegador do celular, escaneando um QR Code que reaparece durante a apresentação. O anfitrião escolhe aprovação manual (padrão) ou automática para novos envios. Sem aplicativo nos celulares, sem VPS e sem necessidade de manter um computador ligado depois do deploy.
+O OpenCountdown é um projeto de código aberto que transforma uma TV, um projetor ou um monitor em um telão de Ano-Novo. Enquanto o relógio avança, os convidados enviam fotos pelo celular, o anfitrião decide o que aparece e todos acompanham a virada na mesma tela.
 
-### Destaques
+Não é preciso instalar aplicativos nos celulares, contratar uma VPS nem manter um computador ligado após publicar a instância. Basta um navegador na TV e internet para compartilhar as fotos.
 
-| Na TV | No celular |
+| **Na TV** | **No celular** |
 |---|---|
-| Relógio e contagem regressiva sincronizados com o fuso escolhido | QR Code recorrente e upload sem instalação |
-| Galeria em tela cheia, fotos sem cortes e transições | Seleção de várias imagens, progresso e reenvio |
-| Dez segundos finais e celebração de 30 segundos | JPG, PNG e HEIC/HEIF com conversão compatível |
-| Modo leve para TVs com menos desempenho | Moderação manual ou automática, aprovação e recusa |
-| Atualização ao vivo por WebSocket, com alternativa HTTP | Recuperação protegida da função de moderador |
+| Relógio local e contagem regressiva com fuso IANA | QR Code recorrente e envio em lote |
+| Galeria com molduras adaptadas à proporção de cada imagem | Prévia, progresso e nova tentativa em caso de falha |
+| Mosaico de memórias quando há pelo menos duas fotos diferentes | JPG, PNG e conversão compatível de HEIC/HEIF |
+| Avanço por toque, clique ou tecla OK/Enter do controle | Moderação manual ou aprovação automática |
+| Fogos digitais animados com rastros, brilho e formas variadas | Recuperação do moderador sem apagar o álbum |
+| Tela cheia e modo leve para equipamentos menos potentes | Acesso pelo próprio navegador, sem cadastro de convidado |
 
 ## Veja na prática
 
-**Contagem regressiva — Ano-Novo de 2027**
+<table>
+<tr>
+<td width="50%"><img src="docs/assets/contagem.jpg" alt="Relógio e contagem regressiva do OpenCountdown" width="100%"></td>
+<td width="50%"><img src="docs/assets/celebracao.jpg" alt="Celebração do Ano-Novo em uma versão anterior" width="100%"></td>
+</tr>
+<tr>
+<td align="center"><b>01 · Contagem regressiva</b></td>
+<td align="center"><b>02 · Celebração da virada</b></td>
+</tr>
+</table>
 
-![Captura real do painel de relógio e contagem regressiva](docs/assets/contagem.jpg)
+*Capturas reais de uma versão anterior. Os fogos animados e as molduras proporcionais mais recentes estão na versão ao vivo.*
 
-**Celebração da virada — modo de ensaio**
+### Experimente sem esperar até meia-noite
 
-![Captura real da celebração com fogos dourados](docs/assets/celebracao.jpg)
+| Quer testar… | Abra |
+|---|---|
+| Apresentação | [Relógio, QR e galeria de demonstração](https://opencountdown.ciadasec.workers.dev/?k=demo-publico) |
+| A virada | [Ensaio de 45 segundos](https://opencountdown.ciadasec.workers.dev/?k=demo-publico&ensaio=1) |
+| Uma TV mais antiga | [Ensaio no modo leve](https://opencountdown.ciadasec.workers.dev/?k=demo-publico&ensaio=1&leve=1) |
+
+## Navegação
+
+[Instalação](#comece-em-3-passos) · [Teste antes da festa](#teste-antes-da-festa) · [Moderação](#moderação-de-fotos) · [Painel administrativo](#painel-administrativo) · [Personalização](#personalização) · [Smart TV](#smart-tv-recomendações) · [Arquitetura](#arquitetura) · [API](#contrato-da-api) · [Privacidade](#privacidade-e-segurança) · [FAQ](#perguntas-frequentes) · [Contribuir](#desenvolvimento-e-contribuições)
 
 ## Como funciona
 
-1. O anfitrião abre a apresentação na TV e escaneia o QR primeiro.
-2. Os convidados acessam a mesma sala e escolhem suas fotos no celular.
-3. No modo manual, cada foto nova fica **pendente** até ser moderada; no automático, novos envios válidos entram direto no álbum.
-4. O anfitrião aprova ou recusa as pendentes. Somente fotos aprovadas manual ou automaticamente entram na galeria da TV.
-5. À meia-noite, a celebração assume a tela; depois, a apresentação continua.
+| 01 · Prepare a TV | 02 · Compartilhe pelo QR | 03 · Modere as fotos | 04 · Celebre |
+|---|---|---|---|
+| Abra a sua sala e deixe a apresentação em tela cheia, se disponível. | O anfitrião escaneia primeiro; os convidados abrem o mesmo QR depois. | Aprove ou recuse os envios, ou ative aprovação automática para pessoas de confiança. | À meia-noite, o telão prioriza a celebração e volta à galeria após 30 segundos. |
+
+### A virada, segundo a segundo
+
+| Horário no fuso configurado | O que aparece |
+|---|---|
+| Antes de 23:59:50 | Relógio, QR Code, fotos e mosaico em ciclos automáticos. |
+| 23:59:50 → 23:59:59 | Dez segundos finais em tela cheia, sem permitir avanço acidental. |
+| 00:00:00 → 00:00:29 | Mensagem de Ano-Novo e fogos animados em Canvas, sem áudio. |
+| A partir de 00:00:30 | O telão retoma a apresentação automaticamente. |
+
+O relógio usa a hora do dispositivo e o fuso configurado para calcular a virada. Os fogos só são renderizados na celebração. Em navegadores incompatíveis com Canvas ou com movimento reduzido, a apresentação preserva o visual alternativo em SVG.
 
 ## Comece em 3 passos
 
@@ -63,7 +94,7 @@ npm test
 npm run dev
 ```
 
-Abra o endereço mostrado pelo Wrangler. Para simular a virada em 15 segundos, acrescente `?ensaio=1`. Testes locais não utilizam o álbum de produção.
+Abra o endereço mostrado pelo Wrangler. Para simular a virada em 15 segundos, acrescente `?k=ensaio-local&ensaio=1`. Testes locais não utilizam o álbum de produção. Para testar com dois aparelhos através da internet, primeiro publique uma instância.
 
 ### 2. Publique sua instância
 
@@ -87,11 +118,26 @@ Ao ser solicitado, informe uma chave de recuperação **aleatória, forte e excl
 
 > O QR utiliza a URL da sala. `localhost` não é acessível aos convidados em outros aparelhos. Use a URL HTTPS do Worker publicado.
 
+## Teste antes da festa
+
+Separe uma sala de teste da sua sala real, por exemplo `/?k=ensaio-familia&ensaio=1`. O parâmetro `ensaio=1` muda somente o tempo da virada, **não isola o armazenamento**; é o parâmetro `k` que separa as salas.
+
+- [ ] Na TV, confirme o horário automático e desative o descanso de tela se necessário.
+- [ ] Abra primeiro o QR com o celular do anfitrião e confirme o acesso à moderação.
+- [ ] Em outro celular, envie duas imagens fictícias, uma horizontal e outra vertical. Aprove ambas e confira as molduras e o mosaico.
+- [ ] Toque ou pressione OK/Enter para passar o conteúdo. A virada não deve ser interrompida.
+- [ ] Aguarde o ensaio: contagem final após cerca de 5 s, virada em 15 s e retorno à apresentação em 45 s.
+- [ ] Se os fogos pesarem na TV, mantenha o código `k` e acrescente `&leve=1`.
+- [ ] Para o Réveillon real, abra a sala real **sem** `ensaio=1` e confira se o QR está disponível.
+
+> [!TIP]
+> Exemplo para uma TV lenta: `https://SEU-WORKER.workers.dev/?k=meu-reveillon&leve=1`. Use o mesmo código no celular. Nenhum parâmetro impede outras pessoas que conheçam o link de acessarem a sala.
+
 ## Moderação de fotos
 
 ### Para o anfitrião
 
-A primeira sessão de celular que abre a página de upload de uma sala assume a função de moderador. O botão **Moderação de fotos** aparecerá nesse navegador.
+O primeiro navegador que abre a página de upload de uma sala assume a função de moderador. O botão **Moderação de fotos** aparecerá nesse navegador.
 
 1. Abra **Moderação de fotos**.
 2. Toque em **Atualizar fila** para carregar os envios pendentes.
@@ -194,15 +240,19 @@ O QR tenta reaparecer a cada 60 segundos, por 15 segundos, respeitando o fim do 
 | `/?admin=1&k=evento-2027` | Recuperação em uma sala específica |
 | `/?k=evento-2027` | Álbum independente pelo código |
 | `/?leve=1` | Modo leve |
-| `/?ensaio=1` | Ensaio da virada após 15 segundos |
+| `/?ensaio=1` | Ensaio da virada após 15 segundos (retorno em ~45 s) |
+| `/?k=ensaio-familia&ensaio=1` | Ensaio em uma sala separada |
 
-Combine parâmetros com `&`, por exemplo `/?k=evento-2027&leve=1`. O QR encaminha somente o parâmetro da sala e o de envio.
+Combine parâmetros com `&`, por exemplo `/?k=evento-2027&leve=1`. O QR encaminha somente o parâmetro da sala e o de envio; não encaminha `admin`, `ensaio` ou `leve`.
 
 ## Smart TV: recomendações
 
 - Prefira abrir o site diretamente no navegador da TV, em vez de espelhar o celular.
 - Se houver travamentos, use `?leve=1`. O modo reduz a carga das animações sem remover o relógio, a galeria ou o QR.
 - O fundo animado limita a renderização; abas ocultas pausam a apresentação, e o relógio volta a se alinhar ao horário real.
+- Os fogos têm limite de partículas, resolução e ritmo de renderização adaptáveis; o modo leve usa buffers menores. Os recursos do Canvas são liberados no fim da festa.
+- A moldura individual e do mosaico acompanha a proporção natural da foto, inclusive na horizontal, vertical e quadrada.
+- Clique/toque na tela ou pressione OK/Enter, seta direita ou espaço para avançar. Os dez segundos finais e a celebração não podem ser pulados. Links e botões mantêm suas próprias ações.
 - Teste a TV e o celular que serão usados na festa. Navegadores antigos podem ter limitações de WebSocket, fullscreen e formatos de imagem.
 
 ## Arquitetura
@@ -224,6 +274,8 @@ flowchart TD
 - Deduplicação de fotos por SHA-256 e atualizações por WebSocket com hibernação e alternativa HTTP.
 - QR local; fontes externas têm fallback. A conversão HEIC/HEIF pode carregar uma biblioteca de CDN quando necessário.
 - Não exige cron para calcular a contagem, nem KV, D1 ou servidor próprio.
+- O motor visual dos fogos e as transições executam no navegador: não geram requisições ao Worker a cada quadro.
+- O envio e a leitura das imagens continuam sujeitos a cotas; múltiplas telas e eventos simultâneos aumentam o consumo. Monitore os dados no painel de sua conta Cloudflare.
 
 | Limites da aplicação | Valor |
 |---|---|
@@ -273,6 +325,9 @@ Para reportar problemas: [SECURITY.md](SECURITY.md). Não anexe fotos pessoais, 
 | HEIC/HEIF não abre | O navegador ou conversor pode não suportar o arquivo; exporte para JPEG. |
 | Álbum cheio ou imagem muito grande | Confira os limites de 200 fotos e 1,35 MB por JPEG. |
 | TV lenta | Use `?leve=1`, teste o navegador e evite espelhamento. |
+| Fotos parecem repetir | O mosaico só aparece com duas ou mais imagens distintas; o álbum volta a repetir no próximo ciclo. Atualize a TV se estiver usando uma versão antiga. |
+| Fogos não foram exibidos | Confirme o fuso, o relógio e o ensaio; TVs incompatíveis ou com movimento reduzido usam a alternativa SVG. |
+| O ensaio abriu o álbum real | O parâmetro `ensaio` muda o relógio, não a sala. Use um código `k` dedicado. |
 | Horário incorreto | Confira o ano, o fuso e a hora do dispositivo. |
 
 Mais detalhes e o checklist antes do evento estão no [guia de instalação](docs/INSTALL.md).
@@ -289,14 +344,26 @@ npm run dry-run
 |---|---|
 | `public/` | Interface da TV e celular, QR e configurações |
 | `worker.js` | API, moderação, fotos e WebSocket |
-| `tests/` | Relógio, fuso, QR, upload e moderação |
+| `tests/` | Relógio, fuso, QR, upload, moderação, molduras e ciclo da virada |
 | `wrangler.jsonc` | Publicação e Durable Objects |
 | `docs/` | Guias e imagens |
 | `README.en.md` | Documentação em inglês |
 
+A suíte automatizada da versão atual na main tem **43 testes**. Ela verifica também o avanço manual, a deduplicação, as proporções das molduras, os fogos, o modo leve e a retomada após a virada. Testes automatizados não substituem o ensaio em uma TV física.
+
 Arquivos de prévia na raiz espelham `public/`. Mantenha-os sincronizados ao editar a interface. Faça um fork, crie uma branch, execute os testes e abra uma pull request. A main é protegida; mudanças passam por revisão e checks.
 
 [Contribuir](CONTRIBUTING.md) · [Abrir uma issue](https://github.com/Zhz-Pixel/OpenCountdown/issues/new/choose) · [Histórico de versões](CHANGELOG.md) · [Releases](https://github.com/Zhz-Pixel/OpenCountdown/releases) · [Testes no GitHub Actions](https://github.com/Zhz-Pixel/OpenCountdown/actions)
+
+### Documentação e manutenção
+
+| Documento | Conteúdo |
+|---|---|
+| [Guia de instalação](docs/INSTALL.md) | Publicação e checklist do evento |
+| [Manual de contribuição](CONTRIBUTING.md) | Regras para enviar PRs e rodar testes |
+| [Política de segurança](SECURITY.md) | Como reportar uma falha sem expor dados |
+| [Changelog](CHANGELOG.md) e [releases](https://github.com/Zhz-Pixel/OpenCountdown/releases) | Histórico das versões publicadas |
+| [Avisos de terceiros](THIRD_PARTY_NOTICES.md) | Licenças de bibliotecas utilizadas |
 
 ## Apoie o projeto
 
