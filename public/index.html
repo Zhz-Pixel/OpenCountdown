@@ -100,7 +100,7 @@ html{background:#04140e}
 /* V28 — molduras de galeria, brilho discreto e novo mosaico. */
 #palco::after{content:'';position:absolute;inset:1.8%;border:1px solid #f3d69a4a;border-radius:.8em;pointer-events:none;z-index:3}
 .foto{padding:4.8% 3.1% 4.7%;background:radial-gradient(ellipse at center,#ffd9a034 0%,#b45b3524 34%,transparent 74%)}
-.foto .moldura-foto{position:relative;display:flex;align-items:center;justify-content:center;max-width:100%;max-height:100%;padding:.45em;box-sizing:border-box;background:linear-gradient(135deg,#fff0c5,#b48136 22%,#f6d594 47%,#bd8739 72%,#fff0bd);border:.1em solid #ffecc4;border-radius:.28em;box-shadow:0 .65em 2em #32050f99,0 0 1.7em #f9cd7e3b}
+.foto .moldura-foto{position:relative;display:flex;align-items:center;justify-content:center;max-width:none;max-height:none;flex:0 0 auto;padding:.45em;box-sizing:content-box;background:linear-gradient(135deg,#fff0c5,#b48136 22%,#f6d594 47%,#bd8739 72%,#fff0bd);border:.1em solid #ffecc4;border-radius:.28em;box-shadow:0 .65em 2em #32050f99,0 0 1.7em #f9cd7e3b}
 .foto .moldura-foto img{width:100%;height:100%;max-width:100%;max-height:100%;border:0;outline:0;object-fit:contain;background:#2f1116;box-shadow:none;border-radius:.12em}
 .canto-foto{position:absolute;width:1.65em;height:1.65em;border-color:#fff0be;border-style:solid;border-width:0;pointer-events:none;filter:drop-shadow(0 0 .1em #6e3a13)}
 .canto-foto.tl{top:-.16em;left:-.16em;border-top-width:.18em;border-left-width:.18em}.canto-foto.tr{top:-.16em;right:-.16em;border-top-width:.18em;border-right-width:.18em}.canto-foto.bl{bottom:-.16em;left:-.16em;border-bottom-width:.18em;border-left-width:.18em}.canto-foto.br{bottom:-.16em;right:-.16em;border-bottom-width:.18em;border-right-width:.18em}
@@ -120,8 +120,9 @@ html{background:#04140e}
 .mosaico-titulo{position:absolute;top:4.5%;font-family:'Cormorant Garamond',Georgia,serif;color:#ffe6ad;font-size:3.1em;line-height:1;font-weight:700;letter-spacing:.03em;text-shadow:0 .08em .25em #36050d}
 .mosaico-subtitulo{position:absolute;top:11%;color:#efcc86;font-size:1em}
 .mosaico-grade{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-template-rows:repeat(var(--rows),minmax(0,1fr));gap:1.05em;width:100%;height:100%;padding-top:1.9em}
-.memoria-tile{position:relative;min-width:0;min-height:0;border:.11em solid #ffe3a0;padding:.33em;background:linear-gradient(135deg,#f9e3ad,#9e6b27,#f3cc85);border-radius:.35em;box-shadow:0 .45em 1.2em #39050f88;overflow:hidden;animation:memoriaAparece .85s cubic-bezier(.2,.7,.2,1) var(--atraso) both}
-.memoria-tile img{width:100%;height:100%;object-fit:contain;background:#3b1019;border-radius:.14em}
+.memoria-slot{display:flex;align-items:center;justify-content:center;min-width:0;min-height:0}
+.memoria-tile{position:relative;min-width:0;min-height:0;flex:0 0 auto;box-sizing:content-box;visibility:hidden;border:.11em solid #ffe3a0;padding:.33em;background:linear-gradient(135deg,#f9e3ad,#9e6b27,#f3cc85);border-radius:.35em;box-shadow:0 .45em 1.2em #39050f88;overflow:hidden;animation:memoriaAparece .85s cubic-bezier(.2,.7,.2,1) var(--atraso) both}
+.memoria-tile img{display:block;width:100%;height:100%;object-fit:contain;background:#3b1019;border-radius:.14em}
 .memoria-tile i{position:absolute;right:.25em;bottom:.13em;color:#ffdda0;font-size:1.6em;text-shadow:0 0 .15em #3e0716}
 @keyframes memoriaAparece{from{opacity:0;transform:translateY(.65em) scale(.97)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.memoria-tile,.progresso-foto i{animation:none!important}}
@@ -589,7 +590,7 @@ function tv() {
   };
   ajustar();
   let resizeTimer;
-  onresize = () => {clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{ajustar();qualidade();atualizarFundo(fundoAtivo);},200);};
+  onresize = () => {clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{ajustar();qualidade();atualizarFundo(fundoAtivo);redimensionarMolduras();},200);};
   let wakeLock=null, solicitando=false;
   const travar = async () => {
     if (!navigator.wakeLock || document.hidden || solicitando || (wakeLock&&!wakeLock.released)) return;
@@ -744,6 +745,28 @@ function tv() {
     clearTimeout(timer); timer = setTimeout(proximo, ms);
     return d;
   }
+  // Calcular a área útil real da apresentação e reservar a espessura do aro.
+  // A área INTERNA da moldura tem exatamente a proporção natural da imagem.
+  function dimensionarMoldura(moldura, img, area) {
+    if (!img.naturalWidth || !img.naturalHeight || !area.clientWidth || !area.clientHeight) return;
+    const a = getComputedStyle(area), m = getComputedStyle(moldura);
+    const px = (estilo, nome) => parseFloat(estilo[nome]) || 0;
+    const margemX = px(m,'paddingLeft') + px(m,'paddingRight') + px(m,'borderLeftWidth') + px(m,'borderRightWidth');
+    const margemY = px(m,'paddingTop') + px(m,'paddingBottom') + px(m,'borderTopWidth') + px(m,'borderBottomWidth');
+    const w = area.clientWidth - px(a,'paddingLeft') - px(a,'paddingRight') - margemX;
+    const h = area.clientHeight - px(a,'paddingTop') - px(a,'paddingBottom') - margemY;
+    if (w <= 0 || h <= 0) return;
+    const escala = Math.min(w / img.naturalWidth, h / img.naturalHeight);
+    moldura.style.width = (img.naturalWidth * escala) + 'px';
+    moldura.style.height = (img.naturalHeight * escala) + 'px';
+    moldura.style.visibility = 'visible';
+  }
+  function redimensionarMolduras() {
+    palco.querySelectorAll('.slide.on .moldura-foto, .slide.on .memoria-tile').forEach(moldura => {
+      const img = moldura.querySelector('img');
+      if(img) dimensionarMoldura(moldura,img,moldura.parentElement);
+    });
+  }
   function foto(src, nova) {
     const img = new Image(), geracao = geracaoSlide;
     let fim = false;
@@ -755,12 +778,11 @@ function tv() {
       fotoPendente = null;
       if (ok) {
         exibidas.add(src);
-        const proporcao = img.naturalWidth / img.naturalHeight || 1;
-        const largura = Math.min(1680, 820*proporcao), altura = largura/proporcao;
-        const tamanho = `width:${largura/1800*100}%;height:${altura/910*100}%`;
         img.alt='Foto do evento';img.decoding='async';
-        const slide=mostrar(`<div class="moldura-foto" style="${tamanho}"><i class="canto-foto tl"></i><i class="canto-foto tr"></i><i class="canto-foto bl"></i><i class="canto-foto br"></i></div><div class="legenda-foto" aria-hidden="true"><span>✦</span> Memórias da virada <span>✦</span></div><div class="progresso-foto" aria-hidden="true"><i></i></div>`, 7000, 'foto');
-        slide.querySelector('.moldura-foto').prepend(img);
+        const slide=mostrar(`<div class="moldura-foto"><i class="canto-foto tl"></i><i class="canto-foto tr"></i><i class="canto-foto bl"></i><i class="canto-foto br"></i></div><div class="legenda-foto" aria-hidden="true"><span>✦</span> Memórias da virada <span>✦</span></div><div class="progresso-foto" aria-hidden="true"><i></i></div>`, 7000, 'foto');
+        const moldura = slide.querySelector('.moldura-foto');
+        moldura.prepend(img);
+        dimensionarMoldura(moldura,img,slide);
         return slide;
       }
       img.removeAttribute('src');
@@ -803,8 +825,14 @@ function tv() {
     cursorMosaico = (cursorMosaico + limite) % album.length;
     const cols = escolhidas.length <= 2 ? escolhidas.length : 3;
     const rows = Math.ceil(escolhidas.length/cols);
-    const tiles = escolhidas.map((src,i)=>`<figure class="memoria-tile" style="--atraso:${i*.32}s"><img src="${esc(src)}" decoding="async" alt="Memória da virada"><i aria-hidden="true">✧</i></figure>`).join('');
-    mostrar(`<div class="mosaico-titulo">Galeria de Memórias</div><div class="mosaico-subtitulo" aria-hidden="true">✦</div><div class="mosaico-grade" style="--cols:${cols};--rows:${rows}">${tiles}</div>`, 24000, 'mosaico');
+    const tiles = escolhidas.map((src,i)=>`<div class="memoria-slot"><figure class="memoria-tile" style="--atraso:${i*.32}s"><img src="${esc(src)}" decoding="async" alt="Memória da virada"><i aria-hidden="true">✧</i></figure></div>`).join('');
+    const slide = mostrar(`<div class="mosaico-titulo">Galeria de Memórias</div><div class="mosaico-subtitulo" aria-hidden="true">✦</div><div class="mosaico-grade" style="--cols:${cols};--rows:${rows}">${tiles}</div>`, 24000, 'mosaico');
+    slide.querySelectorAll('.memoria-tile').forEach(moldura => {
+      const img = moldura.querySelector('img');
+      const ajustar = () => dimensionarMoldura(moldura,img,moldura.parentElement);
+      img.addEventListener('load',ajustar,{once:true});
+      if(img.complete) ajustar();
+    });
     return true;
   }
   function proximo() {
