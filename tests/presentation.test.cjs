@@ -9,12 +9,13 @@ function setup(query='',options={}) {
   const w=dom.window;
   const clock=withGlobal(w).install({now:new Date('2026-12-28T20:00:00Z'),toFake:['Date','setTimeout','clearTimeout','setInterval','clearInterval','requestAnimationFrame','cancelAnimationFrame']});
   w.matchMedia=()=>({matches:false});
-  let paints=0, effectPaints=0;const loaded=[];
+  let paints=0, effectPaints=0, fireworksPaints=0;const loaded=[];
   const gradient=()=>({addColorStop(){}});
   w.HTMLCanvasElement.prototype.toDataURL=()=> 'data:image/png;base64,AA==';
   w.HTMLCanvasElement.prototype.getContext=function(){
     const canvas=this;
-    const ctx={canvas,scale(){},clearRect(){if(canvas.id==='oc-efeitos-tv')effectPaints++;else if(canvas.isConnected)paints++},beginPath(){},moveTo(){},arc(){},fill(){}};
+    const ctx={canvas,scale(){},clearRect(){if(canvas.id==='oc-efeitos-tv')effectPaints++;else if(canvas.classList.contains('finale-canvas'))fireworksPaints++;else if(canvas.isConnected)paints++},beginPath(){},moveTo(){},arc(){},fill(){}};
+    if(!options.fireworksUnsupported)ctx.stroke=()=>{};
     if(options.effectsSupported===false)return ctx;
     if(options.effectsCanvasUnavailable && !canvas.isConnected)return null;
     return Object.assign(ctx,{createImageData(w,h){return {data:new Uint8ClampedArray(w*h*4)}},putImageData(){},createRadialGradient:gradient,createLinearGradient:gradient,fillRect(){},drawImage(){},save(){},restore(){},translate(){},rotate(){},lineTo(){}});
@@ -31,7 +32,7 @@ function setup(query='',options={}) {
   w.WebSocket=undefined;
   for(const path of ['public/config.js','public/countdown.js','public/vendor/qrcode.js']) w.eval(readFileSync(path,'utf8'));
   for(const script of html.matchAll(/<script>([\s\S]*?)<\/script>/g))w.eval(script[1]);
-  return {w,clock,loaded,paints:()=>paints,effectPaints:()=>effectPaints,close(){clock.uninstall();w.close()}};
+  return {w,clock,loaded,paints:()=>paints,effectPaints:()=>effectPaints,fireworksPaints:()=>fireworksPaints,close(){clock.uninstall();w.close()}};
 }
 test('TV repeats QR in empty album and preserves only room key',async()=>{
   const {w,clock,close}=setup('?k=demo&leve=1');
@@ -321,4 +322,41 @@ test('photo frames keep horizontal, vertical and square images proportional, inc
   const tiles=[...d.querySelectorAll('.slide.on .memoria-tile')];assert.equal(tiles.length,3);
   for(const tile of tiles){const img=tile.querySelector('img');img.dispatchEvent(new w.Event('load'));check(tile,img.naturalWidth/img.naturalHeight,282,232);assert.equal(tile.style.visibility,'visible')}
  }finally{close()}
+});
+
+
+test('supplied visual fireworks start only at midnight, pause when hidden and release resources after the show',async()=>{
+ const {w,clock,fireworksPaints,close}=setup('?ensaio=1&leve=1');
+ try{
+  const d=w.document;
+  assert.equal(d.querySelector('.finale-canvas'),null);
+  await clock.tickAsync(6000);assert(d.querySelector('.numero-virada'));
+  assert.equal(d.querySelector('.finale-canvas'),null);
+  await clock.tickAsync(10000);
+  const canvas=d.querySelector('.finale-canvas');assert(canvas);
+  assert(canvas.width<=640 && canvas.height<=360);
+  assert(d.querySelector('#celebracao').classList.contains('fogos-canvas-ativo'));
+  assert.match(d.querySelector('.mensagem-virada').textContent,/Feliz Ano-Novo/);
+  const painted=fireworksPaints();assert(painted>0);
+  let hidden=true;Object.defineProperty(d,'hidden',{configurable:true,get:()=>hidden});
+  d.dispatchEvent(new w.Event('visibilitychange'));await clock.tickAsync(1000);
+  assert.equal(fireworksPaints(),painted);
+  hidden=false;d.dispatchEvent(new w.Event('visibilitychange'));await clock.tickAsync(1000);
+  assert(fireworksPaints()>painted);
+  await clock.tickAsync(28000);
+  assert.equal(d.querySelector('#celebracao'),null);assert.equal(canvas.width,1);assert.equal(canvas.height,1);
+  const after=fireworksPaints();await clock.tickAsync(1000);assert.equal(fireworksPaints(),after);
+  assert(d.querySelector('#qr svg'));
+ }finally{close()}
+});
+test('old TVs and reduced motion keep the previous SVG fallback and exact celebration timing',async()=>{
+ for(const options of [{fireworksUnsupported:true},{prepare:w=>{w.matchMedia=()=>({matches:true})}}]){
+  const {w,clock,close}=setup('?ensaio=1',options);
+  try{
+   await clock.tickAsync(16000);const panel=w.document.querySelector('#celebracao');
+   assert(!panel.classList.contains('fogos-canvas-ativo'));assert(panel.querySelector('.finale-fogo svg'));
+   assert.match(panel.textContent,/Feliz Ano-Novo/);
+   await clock.tickAsync(30000);assert.equal(w.document.querySelector('#celebracao'),null);
+  }finally{close()}
+ }
 });
