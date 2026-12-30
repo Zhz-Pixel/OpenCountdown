@@ -258,3 +258,22 @@ test('TV remote Enter advances once; fullscreen and unrelated keys do not skip',
   assert.equal(d.querySelector('.slide.on'),horario);
  }finally{close()}
 });
+
+test('one newly approved photo is displayed once, then clock instead of a duplicate mosaic',async()=>{
+ let ids=[];
+ const {w,clock,loaded,close}=setup('?leve=1',{photos:[],fetch:async()=>({ok:true,json:async()=>ids})});
+ try{
+  const d=w.document;
+  await clock.tickAsync(2000);
+  ids=[1,1]; // Even repeated notifications/IDs identify one photo.
+  await clock.tickAsync(14500);
+  assert.equal(d.querySelectorAll('.slide.on.foto img').length,1);
+  assert.match(d.querySelector('.slide.on.foto img').src,/\/api\/foto\/1/);
+  await clock.tickAsync(7100);
+  assert(d.querySelector('.slide.on.horario'));
+  assert.equal(d.querySelector('.slide.on.mosaico'),null);
+  assert.equal(loaded.length,1);
+  await clock.tickAsync(5100);
+  assert(d.querySelector('.slide.on.foto img')); // At the next normal cycle it can repeat.
+ }finally{close()}
+});

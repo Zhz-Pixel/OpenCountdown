@@ -795,7 +795,8 @@ function tv() {
   let cursorMosaico = 0;
   function mostrarMosaico() {
     const album = Array.from(new Set(fixas.concat(vivas)));
-    if (!album.length) return false;
+    // Uma foto isolada já foi exibida em tela cheia. Não repeti-la no mosaico.
+    if (album.length < 2) return false;
     const ordenadas = album.slice(cursorMosaico%album.length).concat(album.slice(0,cursorMosaico%album.length));
     const limite=leve?3:6;
     const escolhidas = Array.from(new Set(novas.concat(ordenadas))).slice(0,limite);

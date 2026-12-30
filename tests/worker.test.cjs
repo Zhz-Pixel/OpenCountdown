@@ -184,3 +184,15 @@ test('automatic mode is isolated by room',async()=>{
  assert.deepEqual(await (await worker.fetch(req('/api/fotos?k=one'),env)).json(),[1]);
  assert.deepEqual(await (await worker.fetch(req('/api/fotos?k=two'),env)).json(),[]);
 });
+
+test('simultaneous approval retries can publish an image only once',async()=>{
+ const {obj,messages,store}=create();
+ await claim(obj,a);
+ const uploaded=await (await obj.fetch(multipart(jpeg))).json();
+ const results=await Promise.all(Array.from({length:5},()=>obj.fetch(req('/moderacao/fotos/'+uploaded.id+'/aprovar','POST',a)).then(x=>x.json())));
+ assert.equal(results.filter(x=>x.repetida).length,4);
+ assert.deepEqual(await json(obj,'/api/fotos'),[uploaded.id]);
+ assert.deepEqual(await json(obj,'/moderacao/pendentes',a),[]);
+ assert.deepEqual(messages,[[uploaded.id]]);
+ assert.equal([...store.keys()].filter(k=>k.startsWith('foto:')).length,1);
+});
