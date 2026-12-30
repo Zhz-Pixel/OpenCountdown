@@ -4,36 +4,76 @@
 
 # OpenCountdown
 
-**A shared New Year's Eve countdown, photo gallery and midnight celebration for your TV.**
+**Turn the countdown to midnight into a celebration everyone can share.**
 
-[![Source version](https://img.shields.io/badge/version-1.2.0-D4AF37)](CHANGELOG.md)
+Live clock · New Year's countdown · QR photo sharing · Visual fireworks
+
+[![Checks](https://github.com/Zhz-Pixel/OpenCountdown/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/Zhz-Pixel/OpenCountdown/actions/workflows/checks.yml)
+[![Latest release](https://img.shields.io/github/v/release/Zhz-Pixel/OpenCountdown?label=release&color=d4af37)](https://github.com/Zhz-Pixel/OpenCountdown/releases)
 [![License MIT](https://img.shields.io/badge/license-MIT-2f9e66)](LICENSE)
 [![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers-F38020?logo=cloudflare&logoColor=white)](https://workers.cloudflare.com/)
+[![Stars](https://img.shields.io/github/stars/Zhz-Pixel/OpenCountdown?style=flat&color=d4af37)](https://github.com/Zhz-Pixel/OpenCountdown/stargazers)
 
-[Quick start](#quick-start) · [Photo moderation](#photo-moderation) · [Admin recovery](#admin-recovery) · [Settings](#settings) · [Português](README.md)
+[**Rehearse midnight in 15 seconds**](https://opencountdown.ciadasec.workers.dev/?k=demo-publico&ensaio=1) · [**Set up your own instance**](#quick-start) · [Português](README.md)
 
 </div>
 
-Turn your Smart TV into a New Year's Eve experience. Guests scan a recurring QR code and share photos from their phones; the host can approve them manually (default) or enable automatic approval of new uploads. At midnight, a ten-second countdown gives way to a visual fireworks celebration, then returns to the slideshow.
+> [!NOTE]
+> The demo room is public. Use synthetic photos only. For an actual event, deploy your own instance and share the room with trusted guests. The main branch contains the newest changes; GitHub releases are separately published snapshots.
 
-No mobile app installation, VPS, or computer that must remain running after deployment.
+## A New Year's Eve experience
 
-| TV experience | Phone experience |
+OpenCountdown is an open-source display for a Smart TV, projector or monitor. Guests share photos from their phones while the clock runs, the host controls what appears, and everyone watches the same midnight celebration.
+
+No mobile app installation, VPS, or computer that must remain running after deployment. A web browser and an internet connection are enough for the shared gallery.
+
+| **TV experience** | **Phone experience** |
 |---|---|
-| Timezone-aware clock and countdown | Recurring QR and multi-photo upload |
-| Uncropped photos and transitions | Progress indicators and retries |
-| Lightweight mode and rehearsal | JPEG, PNG and supported HEIC/HEIF conversion |
-| Live WebSocket updates with HTTP fallback | Manual or automatic moderation and protected recovery |
+| Timezone-aware clock and countdown | Recurring QR code and multi-photo upload |
+| Frames adapt to each photo's original aspect ratio | Preview, progress and individual retries |
+| Memory mosaic for two or more distinct photos | JPEG, PNG and supported HEIC/HEIF conversion |
+| Tap, click or remote OK/Enter to advance | Manual or optional automatic moderation |
+| Animated fireworks with trails, glow and different patterns | Protected moderator recovery without deleting photos |
+| Lightweight mode for less powerful devices | Browser-based access, no guest account |
 
-## Real screenshots
+## See it in action
 
-**Countdown to 2027**
+<table>
+<tr>
+<td width="50%"><img src="docs/assets/contagem.jpg" alt="OpenCountdown clock and countdown" width="100%"></td>
+<td width="50%"><img src="docs/assets/celebracao.jpg" alt="New Year's celebration in an earlier version" width="100%"></td>
+</tr>
+<tr><td align="center"><b>01 · Countdown</b></td><td align="center"><b>02 · Midnight celebration</b></td></tr>
+</table>
 
-![OpenCountdown clock and countdown](docs/assets/contagem.jpg)
+*Real screenshots from an earlier version. The new fireworks and proportional frames are now available on the live site.*
 
-**Midnight celebration (rehearsal mode)**
+| Experience | Live demonstration |
+|---|---|
+| Normal presentation | [Clock, QR and demo gallery](https://opencountdown.ciadasec.workers.dev/?k=demo-publico) |
+| Midnight celebration | [45-second rehearsal](https://opencountdown.ciadasec.workers.dev/?k=demo-publico&ensaio=1) |
+| Slower TVs | [Lightweight rehearsal](https://opencountdown.ciadasec.workers.dev/?k=demo-publico&ensaio=1&leve=1) |
 
-![New Year's celebration with golden fireworks](docs/assets/celebracao.jpg)
+## Navigation
+
+[Quick start](#quick-start) · [Pre-party rehearsal](#pre-party-rehearsal) · [Photo moderation](#photo-moderation) · [Admin recovery](#admin-recovery) · [Settings](#settings) · [Smart TV](#smart-tv-tips) · [Architecture](#architecture-and-limits) · [Privacy](#privacy-and-safety) · [FAQ](#troubleshooting) · [Development](#development)
+
+## How it works
+
+| 01 · Set up the TV | 02 · Share the QR | 03 · Moderate | 04 · Celebrate |
+|---|---|---|---|
+| Open your room on the TV and enable fullscreen where supported. | The host scans first, then guests open the same QR. | Approve or reject uploads, or enable automatic approval for trusted guests. | At midnight the celebration takes priority and returns to the slideshow after 30 seconds. |
+
+### The midnight sequence
+
+| Time in the configured timezone | Display |
+|---|---|
+| Before 23:59:50 | Clock, QR, photos and mosaic in repeating cycles. |
+| 23:59:50–23:59:59 | Final ten-second countdown; manual skipping is disabled. |
+| 00:00:00–00:00:29 | New Year's greeting and animated Canvas fireworks, without audio. |
+| From 00:00:30 | Automatic return to the presentation. |
+
+The countdown uses the device clock and the configured time zone. Fireworks render only during the celebration; the previous SVG display remains available as a fallback on unsupported browsers or when reduced motion is requested.
 
 ## Quick start
 
@@ -49,7 +89,7 @@ npm test
 npm run dev
 ```
 
-Open the URL printed by Wrangler. Add `?ensaio=1` to rehearse the countdown after fifteen seconds. Local tests do not use the production album.
+Open the URL printed by Wrangler. Add `?k=local-rehearsal&ensaio=1` to rehearse the countdown after fifteen seconds. Local tests do not use the production album.
 
 ### 2. Deploy and configure recovery
 
@@ -69,6 +109,21 @@ When prompted, enter a unique, strong random secret of at least 32 characters. S
 Open your Worker's HTTPS URL on the TV, preferably with `?k=my-party`. Enable fullscreen where supported. The host must scan the QR first, then guests can join. Test a synthetic photo from a second phone, approve it, and verify the TV receives it. Remove rehearsal mode before the real event.
 
 Use the published HTTPS URL for guests: localhost is not reachable from separate devices.
+
+## Pre-party rehearsal
+
+Use a separate test room, for example `/?k=family-rehearsal&ensaio=1`. The `ensaio` parameter changes the clock only; `k` separates album storage.
+
+- [ ] Check the TV's automatic time and prevent sleep if needed.
+- [ ] Have the host scan first and confirm access to the moderation panel.
+- [ ] From another phone, upload two synthetic photos, one landscape and one portrait. Approve both and check the frames and mosaic.
+- [ ] Click or use your remote's OK/Enter key to advance the presentation; the final countdown cannot be skipped.
+- [ ] Run the rehearsal: countdown begins after about 5 seconds, midnight after 15, and regular presentation returns after 45 seconds.
+- [ ] If the TV struggles, keep the same room code and add `&leve=1`.
+- [ ] For the real celebration, open the actual room without `ensaio=1`.
+
+> [!TIP]
+> Example for a slower TV: `https://YOUR-WORKER.workers.dev/?k=my-party&leve=1`. A room code does not provide access control; anyone with the link can reach the room.
 
 ## Photo moderation
 
@@ -146,13 +201,19 @@ The default QR interval is sixty seconds and display time is fifteen seconds, su
 | `/?admin=1&k=my-party` | Named room recovery |
 | `/?k=my-party` | Separate room album |
 | `/?leve=1` | Lightweight mode |
-| `/?ensaio=1` | Rehearsal after fifteen seconds |
+| `/?ensaio=1` | Rehearsal after fifteen seconds (returns after ~45 s) |
+| `/?k=family-rehearsal&ensaio=1` | Rehearse in a separate room |
 
-Combine parameters with `&`, for instance `/?k=my-party&leve=1`. The QR retains the room and upload parameter only.
+Combine parameters with `&`, for instance `/?k=my-party&leve=1`. The QR retains the room and upload parameter only, not `admin`, `ensaio`, or `leve`.
 
 ## Smart TV tips
 
-Open the Worker in the TV's browser rather than mirroring the phone, if possible. Use lightweight mode on slower TVs. Animated rendering is capped, inactive tabs pause the presentation, and the clock resynchronizes on return. Test actual devices before the event: older browsers may have limited fullscreen, WebSocket or image format support.
+- Open the Worker in the TV's browser rather than mirroring the phone, if possible.
+- Use lightweight mode on slower TVs. Inactive tabs pause presentation and the clock resynchronizes on return.
+- Fireworks limit particle counts and adapt rendering load; lightweight mode uses smaller buffers. Canvas buffers are released at the end of the celebration.
+- Frames in the single-photo view and mosaic adapt to portrait, landscape and square photos without cropping.
+- Click/tap, press remote OK/Enter, right arrow or space to advance. The final countdown and celebration cannot be skipped. Buttons and links retain their own behavior.
+- Test the actual TV and phones: older browsers may have limited fullscreen, WebSocket or image format support.
 
 ## Architecture and limits
 
@@ -168,7 +229,7 @@ flowchart TD
     W --> S["Static Assets"]
 ```
 
-Plain HTML, CSS and JavaScript; a Worker serves Static Assets and routes each room to its own SQLite-backed Durable Object. Moderator election and decisions are transactional. Uploads use SHA-256 deduplication, WebSocket hibernation and HTTP fallback. No cron needed for the clock, no KV or D1. QR rendering is local; HEIC conversion may load a CDN library and external fonts have fallbacks.
+Plain HTML, CSS and JavaScript; a Worker serves Static Assets and routes each room to its own SQLite-backed Durable Object. Moderator election and decisions are transactional. Uploads use SHA-256 deduplication, WebSocket hibernation and HTTP fallback. No cron needed for the clock, no KV or D1. QR rendering is local; HEIC conversion may load a CDN library and external fonts have fallbacks. Fireworks and transitions run client-side: animation does not call the Worker on every frame. Photo uploads and viewing still consume account quotas; monitor your Cloudflare usage.
 
 | Application limit | Value |
 |---|---|
@@ -196,6 +257,9 @@ Use trusted guests only, have the host claim the role before sharing the QR, use
 | HEIC/HEIF cannot open | Export JPEG if the browser or converter cannot decode it. |
 | Album full or photo too large | 200 total photos and 1.35 MB per JPEG. |
 | TV animation stutters | Use `?leve=1` and test the TV browser directly. |
+| A photo appears twice | The mosaic requires two distinct photos; normal album loops may repeat photos. Reload if your TV has an old version. |
+| Fireworks are missing | Check time and rehearsal; older browsers or reduced-motion settings use the SVG fallback. |
+| Rehearsal used the real album | `ensaio` changes time, not storage; use a separate `k`. |
 | Wrong midnight timing | Check configured year, timezone and device clock. |
 
 Read the [installation guide](docs/INSTALL.md) for the pre-party checklist.
@@ -208,11 +272,23 @@ npm test
 npm run dry-run
 ```
 
+The current main branch has **43 automated tests**, including manual navigation, photo deduplication, proportional frames, fireworks, lightweight mode and presentation resumption. Automated tests do not replace a physical TV rehearsal.
+
 The `public/` directory holds the TV and mobile interface; `worker.js` handles storage, moderation and real-time updates; `tests/` covers countdown, upload, QR and moderation. Root preview files mirror `public/`. Keep them synchronized when editing.
 
 Fork the repository, create a focused branch, test changes, and submit a pull request. The main branch is protected and changes go through review and checks.
 
 [Contributing](CONTRIBUTING.md) · [Issues](https://github.com/Zhz-Pixel/OpenCountdown/issues/new/choose) · [Changelog](CHANGELOG.md) · [Releases](https://github.com/Zhz-Pixel/OpenCountdown/releases) · [GitHub Actions](https://github.com/Zhz-Pixel/OpenCountdown/actions)
+
+### Documentation and maintenance
+
+| Document | Contents |
+|---|---|
+| [Installation guide](docs/INSTALL.md) | Deploy and pre-party checklist |
+| [Contribution guide](CONTRIBUTING.md) | PR guidelines and checks |
+| [Security policy](SECURITY.md) | Report a vulnerability without exposing data |
+| [Changelog](CHANGELOG.md) and [releases](https://github.com/Zhz-Pixel/OpenCountdown/releases) | Published version history |
+| [Third-party notices](THIRD_PARTY_NOTICES.md) | Library licenses |
 
 ## Support
 
