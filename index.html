@@ -642,6 +642,8 @@ function tv() {
   // guarde um único quadro; ao sair da aba, suspenda inteiramente o trabalho.
   function atualizarFundo(animar) {
     fundoAtivo=animar;clearTimeout(fundoTimer);
+    palco.dataset.efeitosAnimar=animar?'1':'0';
+    palco.dispatchEvent(new Event('oc:efeitos-fundo'));
     if(document.hidden || !ctx) return;
     pintarFundo(0);
     if(!animar || reduced.matches) return;
@@ -920,6 +922,216 @@ function tv() {
   });
 
 }
+</script>
+<script>
+/* OpenCountdown: efeitos procedurais (só na TV).
+   Não altera API, WebSocket, envio, moderação nem cronograma. */
+(() => {
+  const palco = document.getElementById('palco');
+  const corpo = document.body;
+  if (!palco || !corpo.classList.contains('tv')) return;
+  if (palco.querySelector('#oc-efeitos-tv')) return;
+  const fundo = palco.querySelector('canvas');
+  if (!fundo || !fundo.parentNode) return;
+  let timer = null, tv = null, estilo = null, reduzido = null, quadro = null;
+  function falhar() {
+    clearTimeout(timer); timer = null;
+    if (quadro) {
+      palco.removeEventListener('oc:efeitos-fundo', quadro);
+      document.removeEventListener('visibilitychange', quadro);
+    }
+    if (reduzido && quadro) {
+      if (reduzido.removeEventListener) reduzido.removeEventListener('change', quadro);
+      else if (reduzido.removeListener) reduzido.removeListener(quadro);
+    }
+    if (tv && tv.parentNode) tv.parentNode.removeChild(tv);
+    if (estilo && estilo.parentNode) estilo.parentNode.removeChild(estilo);
+  }
+  // A apresentação principal continua mesmo em TVs com Canvas 2D limitado.
+  try {
+
+
+  /* ---------- ruído de valor + fBm ---------- */
+  const tabela = Float32Array.from({ length: 512 }, Math.random);
+  const suave = t => t * t * (3 - 2 * t);
+  const mix = (a, b, t) => a + (b - a) * t;
+  const v = (x, y) => tabela[(x + y * 57) & 511];
+  function ruido(x, y) {
+    const i = Math.floor(x), j = Math.floor(y), u = suave(x - i), w = suave(y - j);
+    return mix(mix(v(i, j), v(i + 1, j), u), mix(v(i, j + 1), v(i + 1, j + 1), u), w);
+  }
+  const fbm = (x, y) => ruido(x, y) * .55 + ruido(x * 2, y * 2) * .3 + ruido(x * 4, y * 4) * .15;
+
+  const tela = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
+
+  /* névoa dourada, calculada uma única vez */
+  const nevoa = tela(256, 144);
+  {
+    const g = nevoa.getContext('2d');
+    if (!g || !g.createImageData || !g.putImageData) return;
+    const img = g.createImageData(256, 144);
+    for (let y = 0; y < 144; y++) for (let x = 0; x < 256; x++) {
+      const q = fbm(x / 40, y / 40);
+      const n = fbm(x / 32 + q * 2, y / 24 + q * 2);
+      const borda = Math.sin(Math.PI * x / 255) * Math.sin(Math.PI * y / 143);
+      img.data.set([236, 190, 105, Math.max(0, n - .38) * 190 * borda], (y * 256 + x) * 4);
+    }
+    g.putImageData(img, 0, 0);
+  }
+
+  /* grão fino sobre o palco */
+  const grao = tela(128, 128);
+  {
+    const g = grao.getContext('2d');
+    if (!g || !g.createImageData || !g.putImageData) return;
+    const img = g.createImageData(128, 128);
+    for (let i = 0; i < img.data.length; i += 4) {
+      const c = Math.random() * 255;
+      img.data.set([c, c, c, 14], i);
+    }
+    g.putImageData(img, 0, 0);
+  }
+
+  /* brilho reutilizável para o bokeh */
+  const brilho = tela(64, 64);
+  {
+    const g = brilho.getContext('2d');
+    if (!g || !g.createRadialGradient || !g.fillRect) return;
+    const r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    r.addColorStop(0, '#fffbe8');
+    r.addColorStop(.18, '#ffd98acc');
+    r.addColorStop(.5, '#e7a84a33');
+    r.addColorStop(1, '#e7a84a00');
+    g.fillStyle = r;
+    g.fillRect(0, 0, 64, 64);
+  }
+
+  /* ---------- sombras e reflexos ---------- */
+  estilo = document.createElement('style');
+  let textura = '';
+  try { textura = ',url(' + grao.toDataURL() + ')'; } catch (_) {}
+  estilo.textContent = `
+  #palco::before{content:'';position:absolute;inset:0;z-index:2;pointer-events:none;
+    background:radial-gradient(ellipse at center,transparent 55%,#000a 100%)${textura}}
+  .tv .foto .moldura-foto{box-shadow:0 .15em .3em #000c,0 .9em 1.6em #000b,0 2em 4em #0009,0 0 2.4em #f3c96b40}
+  .tv .memoria-tile{box-shadow:0 .15em .3em #000c,0 .7em 1.4em #000a,0 0 1.2em #f3c96b33}
+  .tv #relogio{box-shadow:0 .2em .3em #000c,0 .7em 1.4em #000b,0 0 1.1em #f3c96b38,inset 0 .05em 0 #fff4,inset 0 0 .6em #f3d58820}
+  .tv #relogio .cont i{box-shadow:0 .1em .12em #000c,0 .25em .4em #0008,inset 0 .04em 0 #fff3}
+  .tv #qr{box-shadow:0 .5em 1em #000c,0 0 2em #f3d58877}
+  .tv #letreiro{text-shadow:0 .06em .06em #000,0 .2em .4em #000,0 0 .7em #f3c96b66}
+  .tv:not(.leve) .foto .moldura-foto,
+  .tv:not(.leve) #celebracao .numero-virada{-webkit-box-reflect:below .12em linear-gradient(transparent 72%,#fff3)}`;
+  document.head.appendChild(estilo);
+
+  /* ---------- focos, bokeh e reflexo no piso ---------- */
+  tv = tela(960, 540);
+  tv.id = 'oc-efeitos-tv';
+  tv.setAttribute('aria-hidden', 'true');
+  tv.style.pointerEvents = 'none';
+  fundo.parentNode.insertBefore(tv, fundo.nextSibling);
+  const ctx = tv.getContext('2d');
+  const luz = tela(960, 540), g = luz.getContext('2d');
+  if (!ctx || !g || !ctx.drawImage || !g.drawImage || !g.createLinearGradient) { falhar(); return; }
+
+  reduzido = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : {matches:false};
+  let escalaAnterior = 0;
+  function ajustarQualidade(leve) {
+    const largura = leve ? 640 : 960;
+    if (largura === escalaAnterior) return;
+    escalaAnterior = largura;
+    tv.width = luz.width = largura;
+    tv.height = luz.height = Math.round(largura * 9 / 16);
+    ctx.scale(largura / 960, largura / 960);
+    g.scale(largura / 960, largura / 960);
+  }
+  const pontos = Array.from({ length: 46 }, (_, i) => ({
+    x: Math.random() * 960, y: Math.random() * 540, s: 4 + Math.random() ** 3 * 34, f: i * 7.3
+  }));
+
+  function foco(x, angulo, forca) {
+    g.save();
+    g.translate(x, -30);
+    g.rotate(angulo);
+    /* cones sobrepostos deixam a borda macia sem usar filtros pesados */
+    for (const [largura, a] of [[135, .045], [90, .06], [48, .08]]) {
+      const grad = g.createLinearGradient(0, 0, 0, 600);
+      grad.addColorStop(0, `rgba(255,232,180,${a * 2.2 * forca})`);
+      grad.addColorStop(1, 'rgba(255,200,110,0)');
+      g.fillStyle = grad;
+      g.beginPath();
+      g.moveTo(-7, 0);
+      g.lineTo(7, 0);
+      g.lineTo(largura, 600);
+      g.lineTo(-largura, 600);
+      g.fill();
+    }
+    g.drawImage(brilho, -32, -2, 64, 64);
+    g.restore();
+    /* poça de luz no chão */
+    const px = x - Math.tan(angulo) * 480;
+    g.globalAlpha = .22 * forca;
+    g.drawImage(brilho, px - 190, 420, 380, 90);
+    g.globalAlpha = 1;
+  }
+
+  function pintar(t, leve) {
+    g.clearRect(0, 0, 960, 540);
+    g.globalCompositeOperation = 'lighter';
+    g.globalAlpha = .5;
+    g.drawImage(nevoa, -120 + Math.sin(t * .05) * 90, -40, 1200, 620);
+    if (!leve) {
+      g.globalAlpha = .3;
+      g.drawImage(nevoa, -120 - Math.sin(t * .08) * 100, 30, 1200, 560);
+    }
+    g.globalAlpha = 1;
+    [90, 290, 670, 870].forEach((x, i) => {
+      if (leve && i % 3) return;
+      const lado = x < 480 ? -1 : 1;
+      foco(x, lado * .2 + (ruido(t * .12, i * 9) - .5) * .55, .65 + ruido(t * .5, i * 13) * .45);
+    });
+    pontos.slice(0, leve ? 14 : 46).forEach(p => {
+      const x = p.x + (ruido(t * .08 + p.f, 1) - .5) * 160;
+      const y = ((p.y - t * (3 + p.s * .15)) % 540 + 540) % 540;
+      g.globalAlpha = .12 + ruido(t * .7, p.f) * .55;
+      g.drawImage(brilho, x - p.s / 2, y - p.s / 2, p.s, p.s);
+    });
+    g.globalAlpha = 1;
+    g.globalCompositeOperation = 'source-over';
+
+    ctx.clearRect(0, 0, 960, 540);
+    ctx.drawImage(luz, 0, 0, 960, 540);
+    if (leve) return;
+    /* reflexo ondulado: espelha em faixas deslocadas pelo ruído */
+    const piso = 450;
+    for (let d = 0; d < 90; d += 3) {
+      ctx.globalAlpha = .5 * (1 - d / 90);
+      const dx = (ruido(d * .12, t * .8) - .5) * (4 + d * .25);
+      ctx.drawImage(luz, 0, piso - d * 2 - 6, 960, 6, dx, piso + d, 960, 3);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // Use o estado dos slides existente: QR, relógio e mosaico mantêm
+  // apenas um quadro; fotos animam. Nenhum trabalho em aba oculta/celebração.
+  quadro = function () {
+    clearTimeout(timer); timer = null;
+    if (document.hidden || document.getElementById('celebracao')) return;
+    try {
+      const leve = corpo.classList.contains('leve') || reduzido.matches;
+      ajustarQualidade(leve);
+      pintar(Date.now() / 1000 % 3600, leve);
+      if (!reduzido.matches && palco.dataset.efeitosAnimar === '1') {
+        timer = setTimeout(quadro, leve ? 160 : 66);
+      }
+    } catch (_) { falhar(); }
+  };
+  palco.addEventListener('oc:efeitos-fundo', quadro);
+  document.addEventListener('visibilitychange', quadro);
+  if (reduzido.addEventListener) reduzido.addEventListener('change', quadro);
+  else if (reduzido.addListener) reduzido.addListener(quadro);
+  quadro();
+  } catch (_) { falhar(); }
+})();
 </script>
 </body></html>
 
