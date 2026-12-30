@@ -9,8 +9,16 @@ function setup(query='',options={}) {
   const w=dom.window;
   const clock=withGlobal(w).install({now:new Date('2026-12-28T20:00:00Z'),toFake:['Date','setTimeout','clearTimeout','setInterval','clearInterval','requestAnimationFrame','cancelAnimationFrame']});
   w.matchMedia=()=>({matches:false});
-  let paints=0;const loaded=[];
-  w.HTMLCanvasElement.prototype.getContext=function(){return {canvas:this,scale(){},clearRect(){paints++},beginPath(){},moveTo(){},arc(){},fill(){}}};
+  let paints=0, effectPaints=0;const loaded=[];
+  const gradient=()=>({addColorStop(){}});
+  w.HTMLCanvasElement.prototype.toDataURL=()=> 'data:image/png;base64,AA==';
+  w.HTMLCanvasElement.prototype.getContext=function(){
+    const canvas=this;
+    const ctx={canvas,scale(){},clearRect(){if(canvas.id==='oc-efeitos-tv')effectPaints++;else if(canvas.isConnected)paints++},beginPath(){},moveTo(){},arc(){},fill(){}};
+    if(options.effectsSupported===false)return ctx;
+    if(options.effectsCanvasUnavailable && !canvas.isConnected)return null;
+    return Object.assign(ctx,{createImageData(w,h){return {data:new Uint8ClampedArray(w*h*4)}},putImageData(){},createRadialGradient:gradient,createLinearGradient:gradient,fillRect(){},drawImage(){},save(){},restore(){},translate(){},rotate(){},lineTo(){}});
+  };
   w.fetch=options.fetch|| (async()=>({ok:true,json:async()=>options.photos||[]}));
   if(options.prepare)options.prepare(w);
   if(options.photos) w.Image=function(){
@@ -21,8 +29,8 @@ function setup(query='',options={}) {
   };
   w.WebSocket=undefined;
   for(const path of ['public/config.js','public/countdown.js','public/vendor/qrcode.js']) w.eval(readFileSync(path,'utf8'));
-  w.eval(html.split('<script>')[1].split('</script>')[0]);
-  return {w,clock,loaded,paints:()=>paints,close(){clock.uninstall();w.close()}};
+  for(const script of html.matchAll(/<script>([\s\S]*?)<\/script>/g))w.eval(script[1]);
+  return {w,clock,loaded,paints:()=>paints,effectPaints:()=>effectPaints,close(){clock.uninstall();w.close()}};
 }
 test('TV repeats QR in empty album and preserves only room key',async()=>{
   const {w,clock,close}=setup('?k=demo&leve=1');
@@ -152,4 +160,43 @@ test('moderator can toggle approval mode; confirmation required to enable',async
   button.click();await clock.tickAsync(5);assert.equal(changes,2);assert.equal(button.getAttribute('aria-pressed'),'false');
   assert.equal(d.querySelector('#mod-modo').textContent,'Aprovação manual');
  }finally{close()}
+});
+
+test('procedural effects stay on TV, mirror the static QR and clock frame and use low resolution in lightweight mode',async()=>{
+ const {w,clock,effectPaints,close}=setup('?leve=1');
+ try{
+  const layer=w.document.querySelector('#oc-efeitos-tv');
+  assert(layer);assert.equal(layer.width,640);assert.equal(layer.style.pointerEvents,'none');
+  assert.equal(w.document.querySelectorAll('#oc-efeitos-tv').length,1);
+  const start=effectPaints();assert(start>0);
+  await clock.tickAsync(10000);assert.equal(effectPaints(),start);
+  await clock.tickAsync(6000);const current=effectPaints();
+  assert(w.document.querySelector('#relogio').classList.contains('visivel'));
+  await clock.tickAsync(10000);assert.equal(effectPaints(),current);
+ }finally{close()}
+ const mobile=setup('?enviar=1');try{assert.equal(mobile.w.document.querySelector('#oc-efeitos-tv'),null)}finally{mobile.close()}
+ const admin=setup('?admin=1');try{assert.equal(admin.w.document.querySelector('#oc-efeitos-tv'),null)}finally{admin.close()}
+});
+test('procedural effects animate photo slides, pause while hidden and stop during the final celebration',async()=>{
+ const {w,clock,effectPaints,close}=setup('?leve=1',{photos:[1,2,3]});
+ try{
+  await clock.tickAsync(32000);
+  assert(w.document.querySelector('.moldura-foto img'));
+  const before=effectPaints();await clock.tickAsync(500);assert(effectPaints()>before);
+  let hidden=true;Object.defineProperty(w.document,'hidden',{configurable:true,get:()=>hidden});
+  w.document.dispatchEvent(new w.Event('visibilitychange'));const paused=effectPaints();
+  await clock.tickAsync(1000);assert.equal(effectPaints(),paused);
+  hidden=false;w.document.dispatchEvent(new w.Event('visibilitychange'));
+  await clock.tickAsync(1000);assert(effectPaints()>paused);
+ }finally{close()}
+ const ensaio=setup('?ensaio=1&leve=1');
+ try{await ensaio.clock.tickAsync(6000);assert(ensaio.w.document.querySelector('#celebracao'));
+ const before=ensaio.effectPaints();await ensaio.clock.tickAsync(10000);assert.equal(ensaio.effectPaints(),before);assert.match(ensaio.w.document.querySelector('#celebracao').textContent,/Feliz Ano-Novo/);
+ await ensaio.clock.tickAsync(30000);assert.equal(ensaio.w.document.querySelector('#celebracao'),null);assert(ensaio.w.document.querySelector('#qr svg'));assert(ensaio.effectPaints()>before);
+ }finally{ensaio.close()}
+});
+test('procedural effect is optional when Canvas cannot create graphical buffers',()=>{
+ for (const options of [{effectsSupported:false},{effectsCanvasUnavailable:true}]){
+  const {w,close}=setup('?leve=1',options);try{assert.equal(w.document.querySelector('#oc-efeitos-tv'),null);assert(w.document.querySelector('#qr svg'));}finally{close()}
+ }
 });
