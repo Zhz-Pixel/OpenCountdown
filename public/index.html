@@ -597,11 +597,13 @@ function tv() {
     try { wakeLock=await navigator.wakeLock.request('screen'); } catch {} finally { solicitando=false; }
   };
   travar(); document.addEventListener('visibilitychange', travar);
-  let ultimoToque = 0;
   palco.insertAdjacentHTML('beforeend', `<div id="relogio"><b></b><div class="contador" hidden><small class="cont-titulo">ATÉ O ANO NOVO · 01/01/${ANO}</small><div class="cont"><i><strong>00</strong><small>dias</small></i><i><strong>00</strong><small>horas</small></i><i><strong>00</strong><small>min</small></i><i><strong>00</strong><small>seg</small></i></div></div></div><button id="cheia" aria-label="Tela cheia">${ICONES.maximize}</button>`);
-  const telaCheia = () => { const d = document.documentElement, f = d.requestFullscreen || d.webkitRequestFullscreen; f && f.call(d); };
-  $('#cheia').onclick = e => { e.stopPropagation(); telaCheia(); };
-  onclick = onkeydown = () => { if (Date.now() - ultimoToque > 700) { ultimoToque = Date.now(); proximo(); } travar(); telaCheia(); };
+  const telaCheia = () => {
+    if (document.fullscreenElement || document.webkitFullscreenElement) return;
+    const d = document.documentElement, f = d.requestFullscreen || d.webkitRequestFullscreen;
+    try { const pedido = f && f.call(d); if (pedido && pedido.catch) pedido.catch(()=>{}); } catch (_) {}
+  };
+  $('#cheia').onclick = e => { e.stopPropagation(); travar(); telaCheia(); };
 
   // ---------- cenários (desenhados uma vez; luzes e neve animadas por cima) ----------
   const rnd = (a, b) => a + Math.random() * (b - a);
@@ -905,6 +907,32 @@ function tv() {
     relogio();
     relogioTimer=setTimeout(atualizarRelogio,1000-Date.now()%1000+10);
   }
+  // Um clique/toque (inclusive o clique do controle da TV) avança a apresentação.
+  // Usar apenas click para não duplicar o avanço em telas sensíveis ao toque.
+  let ultimoAvancoManual = -Infinity;
+  function avancarManualmente(e) {
+    if (e.defaultPrevented || document.hidden || celebrando || fotoPendente) return;
+    if (e.target && e.target.closest && e.target.closest('a,button,input,select,textarea,[contenteditable]')) return;
+    const agora = Date.now();
+    if (!concluida && agora >= MEIA_NOITE - 10000 && agora < MEIA_NOITE + 30000) {
+      sincronizarCelebracao(); return;
+    }
+    if (agora - ultimoAvancoManual < 250) return;
+    ultimoAvancoManual = agora;
+    // Sem fotos, o próximo conteúdo útil depois do relógio é o QR.
+    if (!fixas.length && !vivas.length && palco.querySelector('.slide.on.horario')) ultimoQR = null;
+    proximo();
+    travar(); telaCheia();
+  }
+  document.body.addEventListener('click', e => {
+    if (e.button === 0) avancarManualmente(e);
+  });
+  document.addEventListener('keydown', e => {
+    if (e.repeat || !['Enter','OK','ArrowRight',' ','Spacebar'].includes(e.key)) return;
+    if (e.target && e.target.closest && e.target.closest('a,button,input,select,textarea,[contenteditable]')) return;
+    avancarManualmente(e);
+    e.preventDefault(); // Evita um segundo clique sintetizado pelo controle.
+  });
   atualizarRelogio();
   proximo();
   sincronizarFotos();
