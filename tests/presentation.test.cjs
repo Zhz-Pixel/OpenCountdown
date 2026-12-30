@@ -23,7 +23,8 @@ function setup(query='',options={}) {
   if(options.prepare)options.prepare(w);
   if(options.photos) w.Image=function(){
     const img=w.document.createElement('img');
-    Object.defineProperties(img,{naturalWidth:{value:1600},naturalHeight:{value:900},
+    const dims=()=>options.photoDimensions?.[Number((img.getAttribute('src')||'').match(/foto\/(\d+)/)?.[1])]||[1600,900];
+    Object.defineProperties(img,{naturalWidth:{get(){return dims()[0]}},naturalHeight:{get(){return dims()[1]}},
       src:{get(){return this.getAttribute('src')},set(value){this.setAttribute('src',value);loaded.push(this);w.setTimeout(()=>this.onload?.(),5)}}});
     return img;
   };
@@ -275,5 +276,49 @@ test('one newly approved photo is displayed once, then clock instead of a duplic
   assert.equal(loaded.length,1);
   await clock.tickAsync(5100);
   assert(d.querySelector('.slide.on.foto img')); // At the next normal cycle it can repeat.
+ }finally{close()}
+});
+
+test('photo frames keep horizontal, vertical and square images proportional, including after resizing',async()=>{
+ const dims={1:[1600,900],2:[900,1600],3:[1200,1200]};
+ let areaWidth=1920,areaHeight=1080;
+ const {w,clock,close}=setup('?leve=1',{photos:[1,2,3],photoDimensions:dims,prepare:w=>{
+  const d=w.document, width=Object.getOwnPropertyDescriptor(w.Element.prototype,'clientWidth').get,height=Object.getOwnPropertyDescriptor(w.Element.prototype,'clientHeight').get;
+  Object.defineProperties(w.Element.prototype,{
+   clientWidth:{configurable:true,get(){return this.classList.contains('foto')?areaWidth:this.classList.contains('memoria-slot')?300:width.call(this)}},
+   clientHeight:{configurable:true,get(){return this.classList.contains('foto')?areaHeight:this.classList.contains('memoria-slot')?250:height.call(this)}}
+  });
+  const size=img=>dims[Number((img.getAttribute('src')||'').match(/foto\/(\d+)/)?.[1])]||[0,0];
+  Object.defineProperties(w.HTMLImageElement.prototype,{
+   naturalWidth:{configurable:true,get(){return size(this)[0]}},naturalHeight:{configurable:true,get(){return size(this)[1]}}
+  });
+  const css=w.getComputedStyle.bind(w);
+  w.getComputedStyle=el=>{
+   if(el.classList.contains('foto'))return {paddingLeft:'60px',paddingRight:'60px',paddingTop:'90px',paddingBottom:'90px'};
+   if(el.classList.contains('memoria-slot'))return {};
+   if(el.classList.contains('moldura-foto')||el.classList.contains('memoria-tile'))return {paddingLeft:'7px',paddingRight:'7px',paddingTop:'7px',paddingBottom:'7px',borderLeftWidth:'2px',borderRightWidth:'2px',borderTopWidth:'2px',borderBottomWidth:'2px'};
+   return css(el);
+  };
+ }});
+ function check(frame, ratio,maxW,maxH){
+  const width=parseFloat(frame.style.width),height=parseFloat(frame.style.height);
+  assert(Math.abs(width/height-ratio)<1e-9);
+  assert(width<=maxW+1e-8 && height<=maxH+1e-8);
+  assert(Math.abs(width-maxW)<1e-8 || Math.abs(height-maxH)<1e-8);
+ }
+ try {
+  const d=w.document,click=()=>d.querySelector('#palco').click();
+  await clock.tickAsync(2500);click();await clock.tickAsync(300);click();await clock.tickAsync(10);
+  let frame=d.querySelector('.slide.on .moldura-foto');assert(frame);check(frame,1600/900,1782,882);
+  areaWidth=1280;areaHeight=720;
+  w.dispatchEvent(new w.Event('resize'));await clock.tickAsync(210);
+  check(frame,1600/900,1142,522);
+  await clock.tickAsync(100);click();await clock.tickAsync(10);
+  frame=d.querySelector('.slide.on .moldura-foto');check(frame,900/1600,1142,522);
+  await clock.tickAsync(300);click();await clock.tickAsync(10);
+  frame=d.querySelector('.slide.on .moldura-foto');check(frame,1,1142,522);
+  await clock.tickAsync(300);click();
+  const tiles=[...d.querySelectorAll('.slide.on .memoria-tile')];assert.equal(tiles.length,3);
+  for(const tile of tiles){const img=tile.querySelector('img');img.dispatchEvent(new w.Event('load'));check(tile,img.naturalWidth/img.naturalHeight,282,232);assert.equal(tile.style.visibility,'visible')}
  }finally{close()}
 });
