@@ -200,3 +200,61 @@ test('procedural effect is optional when Canvas cannot create graphical buffers'
   const {w,close}=setup('?leve=1',options);try{assert.equal(w.document.querySelector('#oc-efeitos-tv'),null);assert(w.document.querySelector('#qr svg'));}finally{close()}
  }
 });
+
+test('TV click advances QR and clock, resets the automatic slide timer and keeps the QR link usable',async()=>{
+ const {w,clock,close}=setup('?leve=1');
+ try {
+  const d=w.document, palco=d.querySelector('#palco');
+  const click=el=>el.dispatchEvent(new w.MouseEvent('click',{bubbles:true,cancelable:true,button:0}));
+  const qr=d.querySelector('.slide.on.qr');
+  const link=qr.querySelector('a');link.addEventListener('click',e=>e.preventDefault());
+  click(link);assert.equal(d.querySelector('.slide.on'),qr);
+  await clock.tickAsync(2000);click(palco);
+  assert(d.querySelector('.slide.on.horario'));
+  const horario=d.querySelector('.slide.on');
+  click(palco);assert.equal(d.querySelector('.slide.on'),horario);
+  await clock.tickAsync(13000);assert.equal(d.querySelector('.slide.on'),horario);
+  click(d.body);assert(d.querySelector('.slide.on.qr'));
+ }finally{close()}
+});
+test('TV manual navigation advances photos, mosaic and clock without losing album items',async()=>{
+ const {w,clock,close}=setup('?leve=1',{photos:[1,2]});
+ try {
+  const d=w.document,click=()=>d.querySelector('#palco').click();
+  await clock.tickAsync(2500);click();assert(d.querySelector('.slide.on.horario'));
+  await clock.tickAsync(300);click();await clock.tickAsync(10);
+  assert.match(d.querySelector('.slide.on img').src,/\/api\/foto\/1/);
+  await clock.tickAsync(300);click();await clock.tickAsync(10);
+  assert.match(d.querySelector('.slide.on img').src,/\/api\/foto\/2/);
+  await clock.tickAsync(300);click();assert(d.querySelector('.slide.on.mosaico'));
+  await clock.tickAsync(300);click();assert(d.querySelector('.slide.on.horario'));
+ }finally{close()}
+});
+test('clicks cannot skip the countdown or the final celebration',async()=>{
+ const {w,clock,close}=setup('?ensaio=1&leve=1');
+ try{
+  const d=w.document;await clock.tickAsync(6000);
+  const celebration=d.querySelector('#celebracao');assert(celebration);
+  celebration.click();assert.equal(d.querySelector('#celebracao'),celebration);
+  await clock.tickAsync(10000);d.body.click();
+  assert.match(d.querySelector('#celebracao').textContent,/Feliz Ano-Novo/);
+  await clock.tickAsync(30000);assert.equal(d.querySelector('#celebracao'),null);
+  d.body.click();assert(d.querySelector('.slide.on'));
+ }finally{close()}
+});
+test('TV remote Enter advances once; fullscreen and unrelated keys do not skip',async()=>{
+ const {w,clock,close}=setup('?leve=1');
+ try{
+  const d=w.document,qr=d.querySelector('.slide.on.qr');
+  d.querySelector('#cheia').click();assert.equal(d.querySelector('.slide.on'),qr);
+  d.body.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));
+  assert.equal(d.querySelector('.slide.on'),qr);
+  const e=new w.KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true});
+  d.body.dispatchEvent(e);assert(e.defaultPrevented);assert(d.querySelector('.slide.on.horario'));
+  const horario=d.querySelector('.slide.on');
+  d.body.click();assert.equal(d.querySelector('.slide.on'),horario);
+  await clock.tickAsync(300);
+  d.body.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Enter',repeat:true,bubbles:true,cancelable:true}));
+  assert.equal(d.querySelector('.slide.on'),horario);
+ }finally{close()}
+});
