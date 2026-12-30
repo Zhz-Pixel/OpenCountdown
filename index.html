@@ -208,6 +208,8 @@ body.tv{background:radial-gradient(ellipse at 50% 38%,#252525 0%,#111 44%,var(--
 #admin-painel{margin:22px auto}#admin-painel input{display:block;width:100%;border:1px solid #887642;border-radius:12px;background:#090909;padding:12px;color:#fff;font:1rem system-ui,sans-serif;margin:12px 0}
 #envio #abrir-mod{position:static;background:transparent;color:#f3d588;border:1px solid #887642}
 
+#celebracao .finale-canvas{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;display:block}
+#celebracao.fogos-canvas-ativo .finale-fogo{display:none}
 </style></head><body>
 
 <main id="envio" hidden>
@@ -865,9 +867,199 @@ function tv() {
     return mostrar('<div class="carta"><h2>'+esc(CFG.labels.title)+'</h2><p>Réveillon '+ANO+'</p></div>', 5000);
   }
 
+  // Motor visual de canvas enviado pelo Fábio: roda só na cena oficial da virada.
+  // Sem áudio, controles, relógio extra ou requisições. SVG anterior é a alternativa.
+  function iniciarFogosCanvas(painel) {
+    if (reduced.matches || !window.requestAnimationFrame || !window.cancelAnimationFrame) return null;
+    let tela, fx, bl, c, f, b2, brilho, quadroId=null, parado=false;
+    let W=0,H=0,S=1,carga=1,media=16,antes=null,prox=.3;
+    let foguetes=[],faiscas=[],clarões=[],fumacas=[];
+    const nome=leve?'baixo':'medio';
+    const Q=leve?{n:60,max:350,intervalo:1.3,rastro:.34,brilho:0,fumaca:0,crepita:0}
+      :{n:130,max:900,intervalo:.8,rastro:.22,brilho:.45,fumaca:3,crepita:.04};
+    const R=(a,b)=>a+Math.random()*(b-a);
+    function montar(){
+      const vw=Math.max(1,painel.clientWidth||window.innerWidth||1280);
+      const vh=Math.max(1,painel.clientHeight||window.innerHeight||720);
+      const escala=Math.min(1,(leve?640:1280)/vw,(leve?360:720)/vh);
+      const novaW=Math.max(1,Math.round(vw*escala)),novaH=Math.max(1,Math.round(vh*escala));
+      if(novaW===W && novaH===H)return;
+      W=novaW;H=novaH;S=Math.min(W,H)/700+.25;
+      for(const k of [tela,fx]){k.width=W;k.height=H}
+      bl.width=Math.max(1,W/6|0);bl.height=Math.max(1,H/6|0);
+      foguetes=[];faiscas=[];clarões=[];fumacas=[];prox=.2;
+    }
+    function lancar(x=R(W*.1,W*.9),y=R(H*.1,H*.66)){
+      if(foguetes.length>=8)return;
+      const dur=R(.75,1.25),x0=x+R(-60,60)*S;
+      foguetes.push({x0,x,y,dur,i:0,px:x0,py:H});
+    }
+    function explodir(x,y){
+      const tipo=['peonia','anel','salgueiro','dupla','palma','crisantemo','coracao','estrela'][Math.random()*8|0];
+      const matiz=tipo==='salgueiro'?42:R(0,360);
+      const forca=R(170,270)*S,inc=R(.25,.8),giro=R(0,3.14);
+      const n=Math.max(0,Math.min(tipo==='palma'?Q.n*.6:Q.n,Q.max*carga-faiscas.length)*carga|0);
+      for(let i=0;i<n;i++){
+        let a=R(0,6.283),v=Math.sqrt(1-R(-1,1)**2)*forca,vx,vy,h=matiz,vida=R(1.1,1.8);
+        if(tipo==='estrela'){
+          a=i/n*6.283;const u=(i/n*10)%2,k=forca*(.45+.55*Math.abs(1-u));
+          vx=Math.sin(a)*k;vy=-Math.cos(a)*k;
+        }else if(tipo==='coracao'){
+          a=i/n*6.283;const k=forca/17*R(.95,1.05);
+          vx=16*Math.sin(a)**3*k;vy=-(13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a))*k;
+        }else if(tipo==='anel'){
+          a=i/n*6.283;const ex=Math.cos(a)*forca,ey=Math.sin(a)*forca*inc;
+          vx=ex*Math.cos(giro)-ey*Math.sin(giro);vy=ex*Math.sin(giro)+ey*Math.cos(giro);
+        }else{
+          if(tipo==='palma'){a=(i%9)/9*6.283+giro+R(-.05,.05);v=R(.2,1)*forca}
+          if(tipo==='dupla'&&i%3===0){v*=.45;h=matiz+150}
+          vx=Math.cos(a)*v;vy=Math.sin(a)*v;
+        }
+        if(tipo==='salgueiro'){vida=R(2.2,3.2);vx*=.75;vy*=.75}
+        faiscas.push({x,y,px:x,py:y,vx,vy,h,vida,max:vida,g:tipo==='salgueiro'?55:80,h2:tipo==='crisantemo'?matiz+120:null});
+      }
+      // núcleo branco e estouro secundário
+      for(let i=0;i<n*.15&&faiscas.length<Q.max;i++){
+        const a=R(0,6.283),v=R(.1,.45)*forca;
+        faiscas.push({x,y,px:x,py:y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,h:48,vida:.6,max:.6,g:60,filha:true});
+      }
+      clarões.push({x,y,h:matiz,a:1});
+      if(clarões.length>4)clarões.shift();
+      const teto=nome==='ultra'?55:30;
+      if(fumacas.length>teto)fumacas.splice(0,fumacas.length-teto);
+      for(let i=0;i<Q.fumaca && fumacas.length<teto;i++)fumacas.push({d:R(.6,1),x:x+R(-90,90)*S,y:y+R(-90,90)*S,r:R(28,75)*S,a:1,h:matiz});
+    }
+
+    function atualizar(dt){
+      prox-=dt;
+      if(prox<=0){lancar();prox=Q.intervalo*R(.65,1.35)}
+      f.globalCompositeOperation='destination-out';
+      f.fillStyle=`rgba(0,0,0,${1-Math.pow(1-Q.rastro,dt*60)})`;f.fillRect(0,0,W,H);
+      f.globalCompositeOperation='lighter';f.lineCap='round';
+      foguetes=foguetes.filter(r=>{
+        r.i+=dt/r.dur;const k=Math.min(r.i,1),e=1-(1-k)**2;
+        const x=r.x0+(r.x-r.x0)*k+Math.sin(k*30)*2,y=H+(r.y-H)*e;
+        f.strokeStyle='#ffd9a0';f.lineWidth=2;
+        f.beginPath();f.moveTo(r.px,r.py);f.lineTo(x,y);f.stroke();
+        r.px=x;r.py=y;
+        if(k<1)return true;
+        explodir(r.x,r.y);return false;
+      });
+      const freio=Math.pow(.22,dt),novas=[];
+      faiscas=faiscas.filter(p=>{
+        p.vida-=dt;if(p.vida<=0)return false;
+        p.px=p.x;p.py=p.y;p.vx*=freio;p.vy=p.vy*freio+p.g*dt;
+        p.x+=p.vx*dt;p.y+=p.vy*dt;
+        if(p.h2!==null&&p.h2!==undefined&&p.vida<p.max*.5){p.h=p.h2;p.h2=null}
+        const k=p.vida/p.max,pisca=k<.3&&Math.random()<.35;
+        if(!pisca){
+          f.strokeStyle=`hsla(${p.h},100%,${55+k*k*40}%,${Math.min(1,k*1.8)})`;
+          f.lineWidth=.6+k*1.8;
+          f.beginPath();f.moveTo(p.px,p.py);f.lineTo(p.x,p.y);f.stroke();
+        }
+        if(!p.filha&&k<.4&&Math.random()<Q.crepita*dt*3&&faiscas.length+novas.length<Q.max)
+          novas.push({x:p.x,y:p.y,px:p.x,py:p.y,vx:R(-50,50),vy:R(-50,50),h:45,vida:.35,max:.35,g:60,filha:true});
+        return true;
+      });
+      for(const p of novas)if(faiscas.length<Q.max)faiscas.push(p);
+      clarões=clarões.filter(l=>(l.a-=dt*1.1)>0);
+      fumacas=fumacas.filter(s=>{s.x+=9*dt;s.y-=3*dt;s.r+=12*dt;return(s.a-=dt*(nome==='ultra'?.18:.24))>0});
+    }
+
+    const cache={};
+    function sprite(cor0,cor1){
+      const k=document.createElement('canvas');k.width=k.height=64;
+      const g=k.getContext('2d'),r=g.createRadialGradient(32,32,0,32,32,32);
+      r.addColorStop(0,cor0);r.addColorStop(1,cor1);g.fillStyle=r;g.fillRect(0,0,64,64);return k;
+    }
+    let escura;
+    function luz(x,y,r,h,a){
+      const m=(Math.round(h/20)*20)%360;
+      if(!cache[m])cache[m]=sprite(`hsla(${m},90%,60%,1)`,`hsla(${m},90%,50%,0)`);
+      c.globalAlpha=Math.min(1,a);c.drawImage(cache[m],x-r,y-r,r*2,r*2);c.globalAlpha=1;
+    }
+    function sombra(x,y,r,a){
+      c.globalAlpha=Math.min(1,a);c.drawImage(escura,x-r,y-r,r*2,r*2);c.globalAlpha=1;
+    }
+
+    function desenhar(){
+      c.globalCompositeOperation='source-over';c.clearRect(0,0,W,H);
+      c.globalCompositeOperation='lighter';
+      for(const l of clarões)luz(l.x,l.y,Math.max(W,H)*.6,l.h,l.a*l.a*.16);
+      // fumaça: sombra do lado oposto à explosão, luz do lado voltado a ela
+      for(const s of fumacas){
+        let l=null,forte=0;
+        for(const k of clarões){const v=k.a/(1+Math.hypot(k.x-s.x,k.y-s.y)/(200*S));if(v>forte){forte=v;l=k}}
+        const dx=l?s.x-l.x:0,dy=l?s.y-l.y:1,m=Math.hypot(dx,dy)||1,ox=dx/m*s.r*.35,oy=dy/m*s.r*.35;
+        c.globalCompositeOperation='source-over';
+        sombra(s.x+ox,s.y+oy,s.r*1.1,s.a*s.d*.5);
+        c.globalCompositeOperation='lighter';
+        luz(s.x-ox,s.y-oy,s.r,l?l.h:s.h,s.a*((nome==='ultra'?.1:.05)+forte*.3));
+      }
+      c.drawImage(fx,0,0,W,H);
+      // brilho difuso: cópia reduzida e reampliada das faíscas
+      if(Q.brilho){
+        b2.clearRect(0,0,bl.width,bl.height);b2.drawImage(fx,0,0,bl.width,bl.height);
+        c.globalAlpha=Q.brilho;c.drawImage(bl,0,0,W,H);
+      }
+      for(const l of clarões){c.globalAlpha=.55*l.a**4;const r=230*S;c.drawImage(brilho,l.x-r,l.y-r,r*2,r*2)}
+      c.globalAlpha=1;c.globalCompositeOperation='source-over';
+    }
+
+    function parar(){
+      parado=true;
+      if(quadroId!==null)cancelAnimationFrame(quadroId);
+      quadroId=null;antes=null;
+      window.removeEventListener('resize',redimensionar);
+      document.removeEventListener('visibilitychange',visibilidade);
+      if(tela)tela.remove();
+      painel.classList.remove('fogos-canvas-ativo');
+      foguetes=[];faiscas=[];clarões=[];fumacas=[];
+      // Libera os buffers gráficos inclusive em TVs com pouca memória.
+      for(const k of [tela,fx,bl,brilho])if(k){k.width=1;k.height=1}
+    }
+    function redimensionar(){try{montar()}catch(_){parar()}}
+    function visibilidade(){
+      if(parado)return;
+      if(document.hidden){if(quadroId!==null)cancelAnimationFrame(quadroId);quadroId=null;antes=null;}
+      else if(quadroId===null)quadroId=requestAnimationFrame(quadro);
+    }
+    function quadro(agora){
+      quadroId=null;
+      if(parado || !painel.isConnected){parar();return}
+      if(document.hidden){antes=null;return}
+      try{
+        if(antes===null)antes=agora-34;
+        const delta=agora-antes;
+        if(delta>=(leve?32:25)){
+          const dt=Math.min(delta/1000,.08);antes=agora;
+          media+=(Math.min(delta,100)-media)*.08;
+          carga=Math.max(.4,Math.min(1,carga+(media>48?-.035:media<39?.012:0)));
+          atualizar(dt);desenhar();
+        }
+        quadroId=requestAnimationFrame(quadro);
+      }catch(_){parar()}
+    }
+    try{
+      tela=document.createElement('canvas');tela.className='finale-canvas';tela.setAttribute('aria-hidden','true');
+      fx=document.createElement('canvas');bl=document.createElement('canvas');
+      c=tela.getContext('2d');f=fx.getContext('2d');b2=bl.getContext('2d');
+      if(!c||!f||!b2||typeof c.drawImage!=='function'||typeof f.stroke!=='function')return null;
+      brilho=sprite('#ffffff','#ffffff00');
+      escura=sprite('rgba(0,1,8,1)','rgba(0,1,8,0)');
+      montar();painel.prepend(tela);
+      lancar(W*.18,H*.2);lancar(W*.82,H*.25);
+      painel.classList.add('fogos-canvas-ativo');
+      window.addEventListener('resize',redimensionar);
+      document.addEventListener('visibilitychange',visibilidade);
+      if(!document.hidden)quadroId=requestAnimationFrame(quadro);
+      return parar;
+    }catch(_){parar();return null}
+  }
+
   // Celebração única: cronograma absoluto de 23:59:50 a 00:00:30 (Bahia).
   const CHAVE_CELEBRACAO = 'opencountdown-'+ANO+'-'+FUSO+'-celebracao-concluida';
-  let celebrando = false, concluida = false, etapaCelebracao = null, painelCelebracao = null, alarmeCelebracao;
+  let celebrando = false, concluida = false, etapaCelebracao = null, painelCelebracao = null, alarmeCelebracao, pararFogos=null;
   if (!ENSAIO) { try { concluida = localStorage.getItem(CHAVE_CELEBRACAO)==='1'; } catch (_) {} }
   function iniciarCelebracao() {
     celebrando = true;
@@ -892,6 +1084,7 @@ function tv() {
     if (!ENSAIO) { try { localStorage.setItem(CHAVE_CELEBRACAO,'1'); } catch(e) {} }
     if (!celebrando) return;
     celebrando = false;
+    if(pararFogos){pararFogos();pararFogos=null;}
     if (painelCelebracao) painelCelebracao.remove();
     painelCelebracao = null;
     fase = 'fotos'; ultimoQR = null;
@@ -925,6 +1118,7 @@ function tv() {
         const pontos = [[8,14],[17,32],[7,60],[24,82],[30,15],[42,9],[56,10],[74,16],[89,29],[93,43],[88,82],[80,87],[64,91],[49,86],[30,92],[7,82],[14,44],[92,61],[39,80],[61,82],[26,9],[74,8],[11,89],[92,91]];
         const brilhos = (leve?pontos.slice(0,8):pontos.slice(0,16)).map(([x,y],i) => '<span aria-hidden="true" class="finale-particula" style="--x:'+x+'%;--y:'+y+'%;--tam:'+(0.85+(i%4)*.40)+'em;--delay:'+((i%6)*.32)+'s">'+(i%3===0?'✦':'·')+'</span>').join('');
         painelCelebracao.innerHTML = fogos + moldura + brilhos + '<div class="finale-centro"><div class="finale-data">1 de janeiro · '+ANO+'</div><div aria-hidden="true" class="finale-estrela">✦</div><h1 class="mensagem-virada">'+esc(CFG.labels.celebration)+'</h1><div class="finale-linha" aria-hidden="true"><b>✧</b></div><p class="finale-subtitulo">'+esc(CFG.labels.subtitle)+'</p></div>';
+        pararFogos=iniciarFogosCanvas(painelCelebracao);
       }
       alarmeCelebracao = setTimeout(sincronizarCelebracao,Math.max(1,fim-Date.now()));
     }
